@@ -1,16 +1,32 @@
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Nomor Antrian Real-Time — Multi-Device</title>
-    <!-- Tailwind CSS -->
+    <!-- 1. Judul Tab Browser & Favicon Logo Google Drive -->
+    <title>Nomor Antrean PSB</title>
+    <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1ci4JCx5TYKGe6el0myL8TsMl-BZPs3PU">
+    <link rel="apple-touch-icon" href="https://lh3.googleusercontent.com/d/1ci4JCx5TYKGe6el0myL8TsMl-BZPs3PU">
+
+    <!-- Tailwind CSS dengan konfigurasi Dark Mode berbasis class -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
     <!-- Google Font: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -18,11 +34,10 @@
         @keyframes pulseHighlight {
             0%, 100% {
                 transform: scale(1);
-                box-shadow: 0 25px 50px -12px rgba(79, 70, 229, 0.35);
             }
             50% {
                 transform: scale(1.015);
-                box-shadow: 0 25px 60px -10px rgba(16, 185, 129, 0.65);
+                box-shadow: 0 20px 55px -10px rgba(79, 70, 229, 0.55);
             }
         }
         .animate-call-alert {
@@ -45,23 +60,23 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
     <!-- =================================================================== -->
-    <!-- BANNER PERINGATAN RULES FIREBASE (MUNCUL OTOMATIS JIKA HTTP 401/403) -->
+    <!-- BANNER PERINGATAN RULES FIREBASE (MUNCUL JIKA PERMISSION DENIED)     -->
     <!-- =================================================================== -->
-    <div id="firebaseRulesBanner" class="hidden bg-rose-700 text-white px-4 py-3.5 shadow-lg border-b border-rose-500 no-print">
+    <div id="firebaseRulesBanner" class="hidden bg-rose-700 text-white px-4 py-3 shadow-lg border-b border-rose-500 no-print">
         <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-start gap-3">
                 <div class="p-2 rounded-xl bg-white/15 shrink-0 mt-0.5">
                     <i data-lucide="shield-alert" class="w-5 h-5 text-amber-300"></i>
                 </div>
                 <div class="text-xs sm:text-sm space-y-1">
-                    <p class="font-extrabold text-amber-200">Akses Database Ditolak (Permission Denied / Locked Mode)</p>
+                    <p class="font-extrabold text-amber-200">Akses Database Ditolak (Locked Mode)</p>
                     <p class="text-rose-100 leading-relaxed">
-                        Buka <a href="https://console.firebase.google.com/project/sistem-antrean-1/database/sistem-antrean-1-default-rtdb/rules" target="_blank" class="underline font-bold text-white hover:text-amber-200">Tab Rules di Firebase Console</a>, lalu ubah isinya menjadi:
+                        Buka <a href="https://console.firebase.google.com/project/sistem-antrean-1/database/sistem-antrean-1-default-rtdb/rules" target="_blank" class="underline font-bold text-white hover:text-amber-200">Tab Rules di Firebase Console</a>, ubah isinya menjadi:
                         <code class="px-2 py-0.5 rounded bg-slate-950/70 text-emerald-300 font-mono text-xs select-all">{ "rules": { ".read": true, ".write": true } }</code>
-                        kemudian klik <strong>Publish</strong>.
+                        lalu klik <strong>Publish</strong>.
                     </p>
                 </div>
             </div>
@@ -70,67 +85,85 @@
                     Salin Kode Rules
                 </button>
                 <button onclick="retryCloudConnection()" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition">
-                    Coba Hubungkan Ulang
+                    Hubungkan Ulang
                 </button>
             </div>
         </div>
     </div>
 
     <!-- =================================================================== -->
-    <!-- HEADER & NAVIGASI 4 HALAMAN                                         -->
+    <!-- TOMBOL MENGAMBANG ICON-ONLY SAAT MENU ATAS DISEMBUNYIKAN            -->
     <!-- =================================================================== -->
-    <header id="appHeader" class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 no-print">
+    <button id="floatingShowHeaderBtn" onclick="toggleCleanTvMode()" title="Tampilkan Menu Atas" aria-label="Tampilkan Menu Atas"
+        class="hidden fixed top-3 right-3 z-50 p-3 rounded-2xl bg-white/90 dark:bg-slate-800/90 hover:bg-indigo-600 dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 hover:text-white shadow-xl border border-slate-200 dark:border-slate-700 backdrop-blur transition no-print">
+        <i data-lucide="panel-top-open" class="w-5 h-5"></i>
+    </button>
+
+    <!-- =================================================================== -->
+    <!-- HEADER & NAVIGASI UTAMA (5 MENU TERPISAH)                           -->
+    <!-- =================================================================== -->
+    <header id="appHeader" class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-800 shadow-sm sticky top-0 z-40 transition-colors duration-200 no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
-                <!-- Identitas Aplikasi & Status Koneksi Live -->
+                <!-- 1 & 2. Logo PSB + Judul Web Sistem "Nomor Antrean PSB" + 3. Status Koneksi "Terhubung live" -->
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
-                        <div class="bg-indigo-600 p-2.5 rounded-xl shadow-inner">
-                            <i data-lucide="layers" class="w-6 h-6 text-white"></i>
+                        <div class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                            <img src="https://lh3.googleusercontent.com/d/1ci4JCx5TYKGe6el0myL8TsMl-BZPs3PU"
+                                 onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1ci4JCx5TYKGe6el0myL8TsMl-BZPs3PU&sz=w256';"
+                                 alt="Logo PSB"
+                                 class="w-9 h-9 object-contain">
                         </div>
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <h1 class="text-base sm:text-lg font-extrabold tracking-tight">Sistem Nomor Antrian</h1>
-                                <span id="connectionStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">Nomor Antrean PSB</h1>
+                                <span id="connectionStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                                     <span>Menghubungkan...</span>
                                 </span>
                             </div>
-                            <p id="headerLiveClock" class="text-xs text-slate-400 mt-0.5">Memuat waktu...</p>
+                            <p id="headerLiveClock" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Memuat waktu...</p>
                         </div>
                     </div>
 
-                    <!-- Tombol Pengaturan DB di Mobile -->
-                    <button onclick="openDbSettingsModal()" class="lg:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700" title="Pengaturan Database">
-                        <i data-lucide="database" class="w-4 h-4"></i>
+                    <!-- Tombol Dark Mode Cepat di Mobile -->
+                    <button onclick="toggleDarkMode()" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema Terang / Gelap"
+                        class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
                     </button>
                 </div>
 
-                <!-- Menu Navigasi 4 Halaman -->
-                <nav class="flex flex-wrap items-center gap-1.5 bg-slate-800/90 p-1.5 rounded-xl border border-slate-700/80">
-                    <a href="?page=dashboard" onclick="switchPage(event, 'dashboard')" id="nav-dashboard" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
-                        <i data-lucide="tv" class="w-4 h-4"></i>
-                        <span>Dashboard Monitor</span>
-                    </a>
-                    <a href="?page=kiosk" onclick="switchPage(event, 'kiosk')" id="nav-kiosk" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
-                        <i data-lucide="ticket" class="w-4 h-4"></i>
-                        <span>Ambil Antrian</span>
-                    </a>
-                    <a href="?page=petugas" onclick="switchPage(event, 'petugas')" id="nav-petugas" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
-                        <i data-lucide="user-check" class="w-4 h-4"></i>
-                        <span>Panel Petugas</span>
-                    </a>
-                    <a href="?page=laporan" onclick="switchPage(event, 'laporan')" id="nav-laporan" class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
-                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                        <span>Laporan Rekap</span>
-                    </a>
-                </nav>
+                <!-- Menu Navigasi 5 Halaman (Termasuk Pengaturan) -->
+                <div class="flex items-center justify-between gap-2">
+                    <nav class="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700/80">
+                        <a href="?page=dashboard" onclick="switchPage(event, 'dashboard')" id="nav-dashboard" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="tv" class="w-4 h-4"></i>
+                            <span>Dashboard Monitor</span>
+                        </a>
+                        <a href="?page=kiosk" onclick="switchPage(event, 'kiosk')" id="nav-kiosk" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="ticket" class="w-4 h-4"></i>
+                            <span>Ambil Antrean</span>
+                        </a>
+                        <a href="?page=petugas" onclick="switchPage(event, 'petugas')" id="nav-petugas" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                            <span>Panel Petugas</span>
+                        </a>
+                        <a href="?page=laporan" onclick="switchPage(event, 'laporan')" id="nav-laporan" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>Laporan Rekap</span>
+                        </a>
+                        <a href="?page=pengaturan" onclick="switchPage(event, 'pengaturan')" id="nav-pengaturan" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                            <i data-lucide="settings" class="w-4 h-4"></i>
+                            <span>Pengaturan</span>
+                        </a>
+                    </nav>
 
-                <!-- Tombol Pengaturan Database (Desktop) -->
-                <div class="hidden lg:flex items-center gap-2">
-                    <button onclick="openDbSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold transition">
-                        <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-400"></i>
-                        <span>Database Cloud</span>
+                    <!-- Tombol Dark Mode Cepat di Desktop -->
+                    <button onclick="toggleDarkMode()" title="Ganti Tema Terang / Gelap" aria-label="Ganti Tema Terang / Gelap"
+                        class="hidden lg:inline-flex p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
                     </button>
                 </div>
             </div>
@@ -138,96 +171,106 @@
     </header>
 
     <!-- =================================================================== -->
-    <!-- KONTEN UTAMA (4 HALAMAN TERPISAH)                                   -->
+    <!-- KONTEN UTAMA (5 HALAMAN TERPISAH)                                   -->
     <!-- =================================================================== -->
     <main class="flex-1 w-full">
 
         <!-- =============================================================== -->
-        <!-- HALAMAN 1: DASHBOARD MONITOR (?page=dashboard / DEFAULT)        -->
+        <!-- HALAMAN 1: DASHBOARD MONITOR (?page=dashboard)                  -->
         <!-- =============================================================== -->
-        <section id="page-dashboard" class="hidden min-h-[calc(100vh-72px)] bg-slate-950 text-white p-4 sm:p-6 lg:p-8 flex flex-col justify-between">
+        <section id="page-dashboard" class="hidden min-h-[calc(100vh-73px)] bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-white p-4 sm:p-6 lg:p-8 flex flex-col justify-between transition-colors duration-200">
             <div class="max-w-7xl w-full mx-auto space-y-6">
-                <!-- Bar Kontrol Layar TV -->
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/95 border border-slate-800 rounded-2xl px-4 py-3">
+                <!-- Bar Informasi Monitor & 4 Tombol Icon-Only (Suara, Layar Penuh, Sembunyikan Menu, Dark Mode) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 sm:px-5 py-3.5 shadow-sm">
                     <div class="flex items-center gap-3">
-                        <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
                         <div>
-                            <p class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-200">Layar Informasi Antrian Ruang Tunggu</p>
-                            <p id="tvClockSubtitle" class="text-xs text-slate-400">Memuat tanggal & waktu...</p>
+                            <!-- 7. Subjudul Dashboard Monitor -->
+                            <p class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-100">Layar Informasi Antrean PSB</p>
+                            <p id="tvClockSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Memuat tanggal & waktu...</p>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button onclick="toggleMonitorAudio()" id="btnMonitorAudio" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition">
-                            <i data-lucide="volume-2" class="w-4 h-4"></i>
-                            <span id="labelMonitorAudio">Aktifkan Audio Monitor</span>
+                    <!-- 4 & 15. Tombol Suara, Layar Penuh, Sembunyikan Menu, dan Dark Mode (HANYA IKON SAJA) -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleMonitorAudio()" id="btnMonitorAudio" title="Suara Panggilan Monitor: Aktif" aria-label="Suara Panggilan Monitor"
+                            class="p-2.5 sm:p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95">
+                            <i id="iconMonitorAudio" data-lucide="volume-2" class="w-5 h-5"></i>
                         </button>
-                        <button onclick="toggleFullscreenTV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
-                            <i data-lucide="maximize" class="w-4 h-4"></i>
-                            <span>Layar Penuh TV</span>
+
+                        <button onclick="toggleFullscreenTV()" title="Layar Penuh TV" aria-label="Layar Penuh TV"
+                            class="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200 dark:border-slate-700 transition active:scale-95">
+                            <i data-lucide="maximize" class="w-5 h-5"></i>
                         </button>
-                        <button onclick="toggleCleanTvMode()" id="btnCleanTvMode" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 text-xs font-bold transition">
-                            <i data-lucide="eye-off" class="w-4 h-4"></i>
-                            <span id="labelCleanTvMode">Sembunyikan Menu Atas</span>
+
+                        <button onclick="toggleCleanTvMode()" title="Sembunyikan Menu Atas" aria-label="Sembunyikan Menu Atas"
+                            class="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200 dark:border-slate-700 transition active:scale-95">
+                            <i data-lucide="eye-off" class="w-5 h-5"></i>
+                        </button>
+
+                        <button onclick="toggleDarkMode()" title="Mode Gelap / Terang" aria-label="Mode Gelap / Terang"
+                            class="p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200 dark:border-slate-700 transition active:scale-95">
+                            <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                            <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-amber-400"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- Grid Utama Monitor: Sorotan Nomor Dipanggil + Antrian Berikutnya -->
+                <!-- Grid Utama Monitor: Kotak Nomor Antrean Dipanggil + Daftar Antrean Berikutnya -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <!-- Kartu Sorotan Utama Nomor Antrian yang Baru Dipanggil -->
-                    <div id="monitorHeroCard" class="lg:col-span-8 bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-900 border-2 border-indigo-500/50 rounded-3xl p-6 sm:p-10 shadow-2xl flex flex-col justify-between">
+                    <!-- 5. Kotak Nomor Antrean Dipanggil (TANPA label keterangan nama customer) -->
+                    <div id="monitorHeroCard" class="lg:col-span-8 bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 dark:from-indigo-900 dark:via-slate-900 dark:to-slate-950 border-2 border-indigo-400/50 dark:border-indigo-500/40 rounded-3xl p-6 sm:p-10 text-white shadow-xl flex flex-col justify-between">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 text-xs sm:text-sm font-black uppercase tracking-widest">
-                                <i data-lucide="megaphone" class="w-4 h-4 text-amber-400"></i>
-                                <span>Nomor Antrian Dipanggil</span>
+                            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs sm:text-sm font-black uppercase tracking-widest">
+                                <i data-lucide="megaphone" class="w-4 h-4 text-amber-300"></i>
+                                <span>Nomor Antrean Dipanggil</span>
                             </span>
-                            <span id="monitorCallTimestamp" class="text-xs sm:text-sm text-slate-400 font-semibold">-</span>
+                            <span id="monitorCallTimestamp" class="text-xs sm:text-sm text-indigo-100/80 font-semibold">-</span>
                         </div>
 
-                        <div id="monitorHeroCenter" class="my-8 text-center">
-                            <div class="text-7xl sm:text-8xl lg:text-9xl font-black tracking-tight text-slate-700">---</div>
-                            <p class="text-slate-400 text-base sm:text-xl mt-4">Menunggu panggilan petugas...</p>
+                        <div id="monitorHeroCenter" class="my-10 text-center">
+                            <div class="text-7xl sm:text-8xl lg:text-9xl font-black tracking-tight text-white/35">---</div>
+                            <p class="text-indigo-100/75 text-base sm:text-xl mt-4">Menunggu panggilan petugas...</p>
                         </div>
 
-                        <div class="pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
-                                <span class="text-xs sm:text-sm uppercase tracking-wider text-slate-400 font-semibold">Menuju ke:</span>
-                                <span id="monitorHeroDestination" class="px-5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-black text-xl sm:text-3xl">-</span>
+                                <span class="text-xs sm:text-sm uppercase tracking-wider text-indigo-100/80 font-semibold">Menuju ke:</span>
+                                <span id="monitorHeroDestination" class="px-5 py-2 rounded-2xl bg-emerald-500/25 border border-emerald-300/40 text-emerald-200 font-black text-xl sm:text-3xl">-</span>
                             </div>
-                            <div class="text-sm sm:text-lg text-slate-300">
+                            <div class="text-sm sm:text-lg text-indigo-100">
                                 Petugas: <strong id="monitorHeroStaffName" class="text-white font-extrabold">-</strong>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Panel Antrian Menunggu Berikutnya -->
-                    <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between shadow-xl">
+                    <!-- 6. Panel Antrean Berikutnya (Default kosong tampilkan "Customer 001", dst.) -->
+                    <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between shadow-sm">
                         <div>
-                            <div class="flex items-center justify-between pb-4 border-b border-slate-800">
-                                <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
-                                    <i data-lucide="clock" class="w-5 h-5 text-amber-400"></i>
-                                    <span>Antrian Berikutnya</span>
+                            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="clock" class="w-5 h-5 text-amber-500"></i>
+                                    <span>Antrean Berikutnya</span>
                                 </h2>
-                                <span id="monitorWaitingBadge" class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold">0 Menunggu</span>
+                                <span id="monitorWaitingBadge" class="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-xs font-extrabold">0 Menunggu</span>
                             </div>
 
                             <div id="monitorNextList" class="mt-4 space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-                                <!-- Daftar antrian menunggu dirender via JS -->
+                                <!-- Daftar antrean menunggu dirender via JS -->
                             </div>
                         </div>
 
-                        <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                            <span>Selesai hari ini: <strong id="monitorTodayCompleted" class="text-emerald-400 text-sm">0</strong></span>
-                            <span class="text-slate-500">Urutan FIFO Otomatis</span>
+                        <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                            <span>Selesai hari ini: <strong id="monitorTodayCompleted" class="text-emerald-600 dark:text-emerald-400 text-sm">0</strong></span>
+                            <span>Urutan FIFO Otomatis</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Grid Status Seluruh Meja Petugas Aktif -->
                 <div>
-                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                        <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-400"></i>
+                    <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-2">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-500"></i>
                         <span>Status Semua Meja Petugas Aktif</span>
                     </h3>
                     <div id="monitorDesksContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -238,80 +281,82 @@
         </section>
 
         <!-- =============================================================== -->
-        <!-- HALAMAN 2: AMBIL ANTRIAN / KIOSK (?page=kiosk)                  -->
+        <!-- HALAMAN 2: AMBIL ANTREAN / KIOSK (?page=kiosk)                  -->
         <!-- =============================================================== -->
         <section id="page-kiosk" class="hidden max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
-            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
                 <div class="bg-gradient-to-r from-indigo-700 via-indigo-800 to-slate-900 p-7 sm:p-10 text-white text-center">
-                    <span class="inline-block px-3.5 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-widest mb-3">Loket Pengambilan Nomor Antrian</span>
-                    <h2 class="text-3xl sm:text-4xl font-black tracking-tight">Ambil Nomor Antrian</h2>
-                    <p class="text-indigo-200 text-sm sm:text-base mt-2">Silakan isi nama atau keterangan Anda (opsional), lalu tekan tombol di bawah.</p>
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-white/15 text-xs font-bold uppercase tracking-widest mb-3">Loket Pengambilan Nomor Antrean</span>
+                    <h2 class="text-3xl sm:text-4xl font-black tracking-tight">Ambil Nomor Antrean</h2>
+                    <!-- 9. Teks instruksi customer -->
+                    <p class="text-indigo-200 text-sm sm:text-base mt-2">Silakan isi nama atau keterangan customer (opsional), lalu tekan tombol di bawah.</p>
                 </div>
 
                 <form onsubmit="submitTakeQueue(event)" class="p-6 sm:p-10 space-y-6">
-                    <!-- Ringkasan Antrian Saat Ini -->
-                    <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 text-center">
+                    <!-- Ringkasan Antrean Saat Ini -->
+                    <div class="grid grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-800/70 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700 text-center">
                         <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Antrian Menunggu</p>
-                            <p id="kioskWaitingStat" class="text-3xl sm:text-4xl font-black text-indigo-600 mt-1">0</p>
+                            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Antrean Menunggu</p>
+                            <p id="kioskWaitingStat" class="text-3xl sm:text-4xl font-black text-indigo-600 dark:text-indigo-400 mt-1">0</p>
                         </div>
-                        <div class="border-l border-slate-200">
-                            <p class="text-xs font-bold text-slate-500 uppercase">Nomor Berikutnya</p>
-                            <p id="kioskNextNumberStat" class="text-3xl sm:text-4xl font-black text-slate-800 mt-1">001</p>
+                        <div class="border-l border-slate-200 dark:border-slate-700">
+                            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Nomor Berikutnya</p>
+                            <p id="kioskNextNumberStat" class="text-3xl sm:text-4xl font-black text-slate-800 dark:text-white mt-1">001</p>
                         </div>
                     </div>
 
-                    <!-- Input Nama / Keterangan Pengunjung -->
+                    <!-- 10. Label Input "Nama / Keterangan Customer" -->
                     <div>
-                        <label for="kioskNameInput" class="block text-sm font-extrabold text-slate-700 mb-2">
-                            Nama / Keterangan Pengunjung <span class="text-slate-400 font-normal">(Opsional)</span>
+                        <label for="kioskNameInput" class="block text-sm font-extrabold text-slate-700 dark:text-slate-200 mb-2">
+                            Nama / Keterangan Customer <span class="text-slate-400 font-normal">(Opsional — kosong otomatis menjadi Customer ###)</span>
                         </label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
                                 <i data-lucide="user-pen" class="w-5 h-5"></i>
                             </div>
-                            <input type="text" id="kioskNameInput" placeholder="Contoh: Budi Santoso / Pengambilan Berkas" class="w-full pl-12 pr-4 py-4 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:ring-4 focus:ring-indigo-500/15 text-base sm:text-lg font-medium text-slate-800 transition">
+                            <input type="text" id="kioskNameInput" placeholder="Contoh: Ahmad Fauzi / Daftar Ulang PSB"
+                                class="w-full pl-12 pr-4 py-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-indigo-600 dark:focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 text-base sm:text-lg font-medium text-slate-800 dark:text-white transition">
                         </div>
                     </div>
 
-                    <!-- Tombol Sentuh Besar Ambil Antrian -->
+                    <!-- Tombol Sentuh Besar Ambil Antrean -->
                     <button type="submit" id="btnTakeQueue" class="w-full py-5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-black text-lg sm:text-2xl shadow-xl shadow-indigo-600/25 flex items-center justify-center gap-3 transition">
                         <i data-lucide="ticket" class="w-7 h-7"></i>
-                        <span>Ambil Nomor Antrian</span>
+                        <span>Ambil Nomor Antrean</span>
                     </button>
                 </form>
             </div>
 
-            <!-- Kartu Struk Digital Nomor Antrian -->
-            <div id="kioskDigitalTicket" class="hidden bg-white rounded-3xl shadow-2xl border-2 border-dashed border-indigo-400 p-6 sm:p-8 text-center max-w-md mx-auto">
-                <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold mb-3">
+            <!-- Kartu Struk Digital Nomor Antrean -->
+            <div id="kioskDigitalTicket" class="hidden bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border-2 border-dashed border-indigo-400 dark:border-indigo-500 p-6 sm:p-8 text-center max-w-md mx-auto">
+                <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs font-extrabold mb-3">
                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                    <span>Tiket Antrian Anda</span>
+                    <span>Tiket Antrean Anda</span>
                 </div>
-                <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Nomor Antrian</p>
-                <div id="ticketNumberDisplay" class="text-6xl sm:text-7xl font-black text-indigo-700 my-3 tracking-tight">001</div>
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Nomor Antrean</p>
+                <div id="ticketNumberDisplay" class="text-6xl sm:text-7xl font-black text-indigo-700 dark:text-indigo-400 my-3 tracking-tight">001</div>
 
-                <div class="bg-slate-50 rounded-2xl p-4 my-4 text-left space-y-2.5 border border-slate-200 text-sm">
+                <div class="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-4 my-4 text-left space-y-2.5 border border-slate-200 dark:border-slate-700 text-sm">
                     <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Nama / Keterangan:</span>
-                        <span id="ticketNameDisplay" class="font-bold text-slate-800 text-right">-</span>
+                        <span class="text-slate-500 dark:text-slate-400">Nama / Keterangan:</span>
+                        <span id="ticketNameDisplay" class="font-bold text-slate-800 dark:text-white text-right">Customer 001</span>
                     </div>
                     <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Waktu Ambil:</span>
-                        <span id="ticketTimeDisplay" class="font-semibold text-slate-700">-</span>
+                        <span class="text-slate-500 dark:text-slate-400">Waktu Ambil:</span>
+                        <span id="ticketTimeDisplay" class="font-semibold text-slate-700 dark:text-slate-200">-</span>
                     </div>
                     <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Sisa Antrian di Depan:</span>
-                        <span id="ticketAheadDisplay" class="font-extrabold text-indigo-600">0 orang</span>
+                        <span class="text-slate-500 dark:text-slate-400">Sisa Antrean di Depan:</span>
+                        <span id="ticketAheadDisplay" class="font-extrabold text-indigo-600 dark:text-indigo-400">0 orang</span>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-3 mt-5 no-print">
-                    <button onclick="window.print()" class="flex-1 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <button onclick="window.print()" class="flex-1 py-3 px-4 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
                         <i data-lucide="printer" class="w-4 h-4"></i>
                         <span>Cetak Struk</span>
                     </button>
-                    <button onclick="document.getElementById('kioskDigitalTicket').classList.add('hidden')" class="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    <button onclick="document.getElementById('kioskDigitalTicket').classList.add('hidden')" class="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
                         Selesai
                     </button>
                 </div>
@@ -320,35 +365,20 @@
 
         <!-- =============================================================== -->
         <!-- HALAMAN 3: PANEL PETUGAS (?page=petugas)                        -->
+        <!-- (Panel Daftar Link sudah dipindahkan ke menu Pengaturan)        -->
         <!-- =============================================================== -->
         <section id="page-petugas" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-            <!-- Panel Bagikan Link Perangkat (Dashboard, Kiosk, Petugas, Laporan) -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <div>
-                        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="share-2" class="w-5 h-5 text-indigo-600"></i>
-                            <span>Bagikan Link Perangkat (Multi-Device)</span>
-                        </h3>
-                        <p class="text-xs text-slate-500">Salin atau buka langsung masing-masing halaman di layar TV ruang tunggu, tablet Kiosk, maupun HP/laptop petugas lain.</p>
-                    </div>
-                </div>
-                <div id="deviceShareCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <!-- Kartu link perangkat dirender via JS -->
-                </div>
-            </div>
-
             <!-- Bar Kontrol Utama Panel Petugas -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="headset" class="w-6 h-6 text-indigo-600"></i>
+                    <h2 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="headset" class="w-6 h-6 text-indigo-600 dark:text-indigo-400"></i>
                         <span>Kontrol Meja Petugas</span>
                     </h2>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                        Antrian Menunggu: <strong id="petugasWaitingCount" class="text-indigo-600 text-base">0</strong>
-                        <span class="mx-2 text-slate-300">|</span>
-                        Urutan Berikutnya: <strong id="petugasNextQueue" class="text-slate-900">-</strong>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                        Antrean Menunggu: <strong id="petugasWaitingCount" class="text-indigo-600 dark:text-indigo-400 text-base">0</strong>
+                        <span class="mx-2 text-slate-300 dark:text-slate-700">|</span>
+                        Urutan Berikutnya: <strong id="petugasNextQueue" class="text-slate-900 dark:text-white">-</strong>
                     </p>
                 </div>
 
@@ -357,11 +387,11 @@
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
                         <span>+ Tambah Meja Petugas</span>
                     </button>
-                    <button onclick="openResetQueueModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                    <button onclick="openResetQueueModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-xs font-bold transition">
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                        <span>Reset Antrian</span>
+                        <span>Reset Antrean</span>
                     </button>
-                    <button onclick="openResetDeskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                    <button onclick="openResetDeskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 text-xs font-bold transition">
                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                         <span>Reset Meja</span>
                     </button>
@@ -373,23 +403,23 @@
                 <!-- Kartu meja dirender via JS -->
             </div>
 
-            <!-- Daftar Antrian Menunggu (Bisa Edit Keterangan Nama) -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <!-- Daftar Antrean Menunggu (Bisa Edit Keterangan Nama) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
-                            <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600"></i>
-                            <span>Daftar Antrian Menunggu (Urutan FIFO)</span>
+                        <h3 class="text-base font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                            <i data-lucide="list-ordered" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                            <span>Daftar Antrean Menunggu (Urutan FIFO)</span>
                         </h3>
-                        <p class="text-xs text-slate-500">Anda dapat menambahkan atau mengubah keterangan nama pada setiap antrian menunggu.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Jika keterangan kosong, sistem otomatis menampilkan <strong>Customer ###</strong> sesuai nomor antrean.</p>
                     </div>
-                    <a href="?page=kiosk" onclick="switchPage(event, 'kiosk')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition self-start sm:self-auto">
+                    <a href="?page=kiosk" onclick="switchPage(event, 'kiosk')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition self-start sm:self-auto">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                         <span>Ambil Nomor Baru</span>
                     </a>
                 </div>
-                <div id="petugasWaitingList" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
-                    <!-- Item antrian menunggu dirender via JS -->
+                <div id="petugasWaitingList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[420px] overflow-y-auto">
+                    <!-- Item antrean menunggu dirender via JS -->
                 </div>
             </div>
         </section>
@@ -399,21 +429,21 @@
         <!-- =============================================================== -->
         <section id="page-laporan" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
             <!-- Filter Rentang Tanggal & Export -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4 no-print">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4 no-print">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
                     <div>
-                        <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                            <i data-lucide="file-bar-chart-2" class="w-6 h-6 text-indigo-600"></i>
+                        <h2 class="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="file-bar-chart-2" class="w-6 h-6 text-indigo-600 dark:text-indigo-400"></i>
                             <span>Laporan Rekap Harian / Rentang Tanggal</span>
                         </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi berdasarkan Meja Petugas, Nama Petugas, Nomor Antrian, Keterangan Nama, dan Tanggal/Waktu.</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rekapitulasi berdasarkan Meja Petugas, Nama Petugas, Nomor Antrean, Keterangan Customer, dan Tanggal/Waktu.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="exportReportCSV()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
                             <i data-lucide="download" class="w-4 h-4"></i>
                             <span>Export CSV (Excel)</span>
                         </button>
-                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+                        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition">
                             <i data-lucide="printer" class="w-4 h-4"></i>
                             <span>Cetak Laporan</span>
                         </button>
@@ -423,138 +453,223 @@
                 <!-- Filter Cepat & Manual -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
                     <div class="lg:col-span-3">
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Dari Tanggal</label>
-                        <input type="date" id="repDateStart" onchange="renderReportView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500">
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Dari Tanggal</label>
+                        <input type="date" id="repDateStart" onchange="renderReportView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-sm font-medium focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div class="lg:col-span-3">
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Sampai Tanggal</label>
-                        <input type="date" id="repDateEnd" onchange="renderReportView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500">
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Sampai Tanggal</label>
+                        <input type="date" id="repDateEnd" onchange="renderReportView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-sm font-medium focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div class="lg:col-span-2">
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Filter Meja</label>
-                        <select id="repDeskSelect" onchange="renderReportView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:ring-2 focus:ring-indigo-500">
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Filter Meja</label>
+                        <select id="repDeskSelect" onchange="renderReportView()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-sm font-medium focus:ring-2 focus:ring-indigo-500">
                             <option value="ALL">Semua Meja</option>
                         </select>
                     </div>
                     <div class="lg:col-span-4 flex flex-wrap gap-1.5">
-                        <button onclick="applyReportPreset('today')" class="flex-1 py-2 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">Hari Ini</button>
-                        <button onclick="applyReportPreset('yesterday')" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Kemarin</button>
-                        <button onclick="applyReportPreset('7days')" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">7 Hari Terakhir</button>
-                        <button onclick="applyReportPreset('all')" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Semua Data</button>
+                        <button onclick="applyReportPreset('today')" class="flex-1 py-2 px-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition">Hari Ini</button>
+                        <button onclick="applyReportPreset('yesterday')" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition">Kemarin</button>
+                        <button onclick="applyReportPreset('7days')" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition">7 Hari</button>
+                        <button onclick="applyReportPreset('all')" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition">Semua</button>
                     </div>
                 </div>
             </div>
 
             <!-- Kartu Ringkasan Statistik -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                    <p class="text-xs font-semibold text-slate-500">Total Nomor Antrian</p>
-                    <p id="statTotal" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">0</p>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Nomor Antrean</p>
+                    <p id="statTotal" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">0</p>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
-                    <p class="text-xs font-semibold text-emerald-700">Selesai Dilayani</p>
-                    <p id="statCompleted" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</p>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-emerald-200 dark:border-emerald-800/60 shadow-sm">
+                    <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Selesai Dilayani</p>
+                    <p id="statCompleted" class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">0</p>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm">
-                    <p class="text-xs font-semibold text-indigo-700">Sedang Dilayani</p>
-                    <p id="statServing" class="text-2xl sm:text-3xl font-black text-indigo-600 mt-1">0</p>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-indigo-200 dark:border-indigo-800/60 shadow-sm">
+                    <p class="text-xs font-semibold text-indigo-700 dark:text-indigo-400">Sedang Dilayani</p>
+                    <p id="statServing" class="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1">0</p>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
-                    <p class="text-xs font-semibold text-amber-700">Masih Menunggu</p>
-                    <p id="statWaiting" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">0</p>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-amber-200 dark:border-amber-800/60 shadow-sm">
+                    <p class="text-xs font-semibold text-amber-700 dark:text-amber-400">Masih Menunggu</p>
+                    <p id="statWaiting" class="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-1">0</p>
                 </div>
             </div>
 
             <!-- Rekap Jumlah Pelayanan Per Meja / Petugas -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 print-clean">
-                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 mb-3">Rekap Jumlah Pelayanan Per Meja Petugas</h3>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 print-clean">
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">Rekap Jumlah Pelayanan Per Meja Petugas</h3>
                 <div id="repDeskBreakdown" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                     <!-- Kartu rekap per meja dirender via JS -->
                 </div>
             </div>
 
             <!-- Tabel Detail Laporan Lengkap -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-clean">
-                <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden print-clean">
+                <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
                     <div>
-                        <h3 class="font-extrabold text-slate-800 text-sm sm:text-base">Daftar Detail Pelayanan Antrian</h3>
-                        <p id="repPeriodSubtitle" class="text-xs text-slate-500">Periode: Hari Ini</p>
+                        <h3 class="font-extrabold text-slate-800 dark:text-white text-sm sm:text-base">Daftar Detail Pelayanan Antrean</h3>
+                        <p id="repPeriodSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Periode: Hari Ini</p>
                     </div>
-                    <span id="repCountBadge" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">0 Baris</span>
+                    <span id="repCountBadge" class="px-3 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">0 Baris</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-sm">
                         <thead>
-                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <tr class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
                                 <th class="py-3.5 px-4 font-bold">Tanggal & Waktu</th>
                                 <th class="py-3.5 px-4 font-bold">Meja</th>
                                 <th class="py-3.5 px-4 font-bold">Nama Petugas</th>
-                                <th class="py-3.5 px-4 font-bold">Nomor Antrian</th>
-                                <th class="py-3.5 px-4 font-bold">Nama / Keterangan Antrian</th>
+                                <th class="py-3.5 px-4 font-bold">Nomor Antrean</th>
+                                <th class="py-3.5 px-4 font-bold">Nama / Keterangan Antrean</th>
                                 <th class="py-3.5 px-4 font-bold">Status</th>
                             </tr>
                         </thead>
-                        <tbody id="repTableBody" class="divide-y divide-slate-100">
+                        <tbody id="repTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
                             <!-- Baris laporan dirender via JS -->
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
+
+        <!-- =============================================================== -->
+        <!-- HALAMAN 5: PENGATURAN & KONFIGURASI (?page=pengaturan)          -->
+        <!-- (8. Database Cloud & 11. Daftar Link Perangkat + 15. Dark Mode) -->
+        <!-- =============================================================== -->
+        <section id="page-pengaturan" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+            <div>
+                <h2 class="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
+                    <i data-lucide="settings" class="w-6 h-6 text-indigo-600 dark:text-indigo-400"></i>
+                    <span>Pengaturan & Konfigurasi Sistem</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola tautan pembagian perangkat, koneksi Database Cloud Firebase, dan preferensi tampilan.</p>
+            </div>
+
+            <!-- 11. Bagian Daftar Link Perangkat (Dipindahkan dari Panel Petugas) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="share-2" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>Daftar Link Perangkat (Multi-Device)</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Salin atau buka langsung masing-masing halaman di layar TV ruang tunggu, tablet Kiosk, maupun komputer/HP petugas.</p>
+                </div>
+
+                <div id="settingsShareCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <!-- Kartu link perangkat dirender via JS -->
+                </div>
+            </div>
+
+            <!-- 8. Bagian Konfigurasi Database Cloud (Dipindahkan dari Dashboard Monitor) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="database" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                            <span>Database Cloud (Firebase Realtime Database)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sinkronisasi data antrean dan meja petugas secara real-time ke seluruh perangkat.</p>
+                    </div>
+                    <span id="settingsDbBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 self-start sm:self-center">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Aktif</span>
+                    </span>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label for="dbBaseUrlInput" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">URL Base Firebase Realtime Database</label>
+                        <input type="text" id="dbBaseUrlInput" placeholder="https://sistem-antrean-1-default-rtdb.asia-southeast1.firebasedatabase.app"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                        <p class="font-bold text-slate-800 dark:text-white">Aturan Akses (Firebase Rules) yang Diperlukan:</p>
+                        <p class="font-mono text-[11px] text-indigo-600 dark:text-indigo-400">{ "rules": { ".read": true, ".write": true } }</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+                        <button onclick="resetDefaultDbUrl()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
+                            Deteksi Otomatis
+                        </button>
+                        <button onclick="saveCustomDbUrl()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                            Simpan & Uji Koneksi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 15. Pengaturan Tampilan Dark Mode -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="contrast" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>Tampilan Tema (Dark Mode / Light Mode)</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ubah tema tampilan aplikasi menjadi mode gelap atau mode terang pada perangkat ini.</p>
+                </div>
+                <button onclick="toggleDarkMode()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-bold transition self-start sm:self-center">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-300"></i>
+                    <span id="settingsThemeLabel">Aktifkan Dark Mode</span>
+                </button>
+            </div>
+        </section>
     </main>
 
     <!-- =================================================================== -->
-    <!-- MODAL 1: EDIT KETERANGAN NAMA ANTRIAN                               -->
+    <!-- MODAL 1: EDIT KETERANGAN NAMA ANTREAN                               -->
     <!-- =================================================================== -->
-    <div id="modalEditNote" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div id="modalEditNote" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-slate-900">Edit Keterangan Nama Antrian</h3>
-                <button onclick="closeEditNoteModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Edit Keterangan Nama Antrean</h3>
+                <button onclick="closeEditNoteModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <div>
-                <p class="text-xs text-slate-500 mb-2">Nomor Antrian: <strong id="editNoteQueueNum" class="text-indigo-600 text-sm">001</strong></p>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Nama / Keterangan Pengunjung</label>
-                <input type="text" id="editNoteInput" placeholder="Masukkan nama atau keterangan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 text-sm">
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Nomor Antrean: <strong id="editNoteQueueNum" class="text-indigo-600 dark:text-indigo-400 text-sm">001</strong></p>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama / Keterangan Customer</label>
+                <input type="text" id="editNoteInput" placeholder="Kosongkan untuk default Customer ###"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-500 text-sm">
             </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeEditNoteModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+                <button onclick="closeEditNoteModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold">Batal</button>
                 <button onclick="confirmSaveEditNote()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan Keterangan</button>
             </div>
         </div>
     </div>
 
     <!-- =================================================================== -->
-    <!-- MODAL 2: RESET ANTRIAN (2 OPSI)                                     -->
+    <!-- MODAL 2: RESET ANTREAN (2 OPSI)                                     -->
     <!-- =================================================================== -->
-    <div id="modalResetQueue" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div id="modalResetQueue" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-start gap-3">
-                <div class="p-3 rounded-xl bg-amber-100 text-amber-600 shrink-0">
+                <div class="p-3 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
                     <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
                 </div>
                 <div>
-                    <h3 class="text-lg font-extrabold text-slate-900">Reset Nomor Antrian</h3>
-                    <p class="text-xs sm:text-sm text-slate-600 mt-1">Pilih jenis reset antrian yang ingin dilakukan pada seluruh perangkat:</p>
+                    <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Reset Nomor Antrean</h3>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">Pilih jenis reset antrean yang ingin diterapkan ke seluruh perangkat:</p>
                 </div>
             </div>
 
             <div class="space-y-2.5 pt-1">
-                <button onclick="executeResetQueue(false)" class="w-full text-left p-4 rounded-xl border-2 border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/80 transition">
-                    <p class="text-sm font-extrabold text-indigo-900">Opsi 1: Reset Nomor ke 001 (Simpan Riwayat Laporan)</p>
-                    <p class="text-xs text-indigo-700 mt-0.5">Nomor antrian berikutnya kembali mulai dari 001 dan antrian aktif dibersihkan, tetapi riwayat pelayanan sebelumnya tetap tersimpan di Laporan Rekap.</p>
+                <button onclick="executeResetQueue(false)" class="w-full text-left p-4 rounded-xl border-2 border-indigo-200 dark:border-indigo-500/40 bg-indigo-50/60 dark:bg-indigo-500/10 hover:bg-indigo-100/80 dark:hover:bg-indigo-500/20 transition">
+                    <p class="text-sm font-extrabold text-indigo-900 dark:text-indigo-200">Opsi 1: Reset Nomor ke 001 (Simpan Riwayat Laporan)</p>
+                    <p class="text-xs text-indigo-700 dark:text-indigo-300/80 mt-0.5">Nomor antrean berikutnya kembali mulai dari 001 dan antrean aktif dibersihkan, tetapi riwayat pelayanan sebelumnya tetap tersimpan di Laporan Rekap.</p>
                 </button>
 
-                <button onclick="executeResetQueue(true)" class="w-full text-left p-4 rounded-xl border-2 border-rose-200 bg-rose-50/60 hover:bg-rose-100/80 transition">
-                    <p class="text-sm font-extrabold text-rose-900">Opsi 2: Hapus Semua Data & Riwayat Laporan</p>
-                    <p class="text-xs text-rose-700 mt-0.5">Nomor antrian kembali ke 001 dan seluruh riwayat antrian di database dihapus permanen.</p>
+                <button onclick="executeResetQueue(true)" class="w-full text-left p-4 rounded-xl border-2 border-rose-200 dark:border-rose-500/40 bg-rose-50/60 dark:bg-rose-500/10 hover:bg-rose-100/80 dark:hover:bg-rose-500/20 transition">
+                    <p class="text-sm font-extrabold text-rose-900 dark:text-rose-200">Opsi 2: Hapus Semua Data & Riwayat Laporan</p>
+                    <p class="text-xs text-rose-700 dark:text-rose-300/80 mt-0.5">Nomor antrean kembali ke 001 dan seluruh riwayat antrean di database dihapus permanen.</p>
                 </button>
             </div>
 
-            <div class="flex justify-end pt-2 border-t border-slate-100">
-                <button onclick="closeResetQueueModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+            <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="closeResetQueueModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold">Batal</button>
             </div>
         </div>
     </div>
@@ -562,58 +677,20 @@
     <!-- =================================================================== -->
     <!-- MODAL 3: RESET MEJA PETUGAS                                         -->
     <!-- =================================================================== -->
-    <div id="modalResetDesk" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div id="modalResetDesk" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-start gap-3">
-                <div class="p-3 rounded-xl bg-rose-100 text-rose-600 shrink-0">
+                <div class="p-3 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 shrink-0">
                     <i data-lucide="refresh-cw" class="w-6 h-6"></i>
                 </div>
                 <div>
-                    <h3 class="text-lg font-extrabold text-slate-900">Reset Meja Petugas?</h3>
-                    <p class="text-sm text-slate-600 mt-1">Daftar meja akan dikembalikan ke pengaturan awal (<strong>Petugas 1</strong> dan <strong>Petugas 2</strong> dengan nama petugas dikosongkan).</p>
+                    <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Reset Meja Petugas?</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Daftar meja akan dikembalikan ke pengaturan awal (<strong>Petugas 1</strong> dan <strong>Petugas 2</strong> dengan nama petugas dikosongkan).</p>
                 </div>
             </div>
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button onclick="closeResetDeskModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="closeResetDeskModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold">Batal</button>
                 <button onclick="executeResetDesks()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">Ya, Reset Meja</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- MODAL 4: PENGATURAN ENDPOINT FIREBASE RTDB                          -->
-    <!-- =================================================================== -->
-    <div id="modalDbSettings" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div>
-                    <h3 class="text-lg font-extrabold text-slate-900">Koneksi Firebase Realtime Database</h3>
-                    <p class="text-xs text-slate-500">Terhubung otomatis ke proyek <code class="font-mono text-indigo-600">sistem-antrean-1-default-rtdb</code>.</p>
-                </div>
-                <button onclick="closeDbSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">URL Base Firebase Realtime Database Aktif</label>
-                    <input type="text" id="dbBaseUrlInput" placeholder="https://sistem-antrean-1-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-slate-800 focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
-                    <p class="font-bold text-slate-800">Endpoint Region yang Dideteksi Otomatis:</p>
-                    <ul class="list-disc pl-4 space-y-0.5 font-mono text-[11px]">
-                        <li>https://sistem-antrean-1-default-rtdb.asia-southeast1.firebasedatabase.app</li>
-                        <li>https://sistem-antrean-1-default-rtdb.firebaseio.com</li>
-                        <li>https://sistem-antrean-1-default-rtdb.europe-west1.firebasedatabase.app</li>
-                    </ul>
-                </div>
-            </div>
-            <div class="flex justify-between items-center pt-2">
-                <button onclick="resetDefaultDbUrl()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Deteksi Otomatis</button>
-                <div class="flex gap-2">
-                    <button onclick="closeDbSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Tutup</button>
-                    <button onclick="saveCustomDbUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan & Hubungkan</button>
-                </div>
             </div>
         </div>
     </div>
@@ -622,7 +699,7 @@
     <div id="toastStack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
     <!-- =================================================================== -->
-    <!-- SCRIPT LOGIKA REAL-TIME FIREBASE RTDB & APLIKASI ANTRIAN            -->
+    <!-- SCRIPT LOGIKA REAL-TIME FIREBASE RTDB & APLIKASI ANTREAN PSB        -->
     <!-- =================================================================== -->
     <script>
         // ===================================================================
@@ -643,19 +720,27 @@
         let lastAnnouncedEventId = null;
         let hasCompletedInitialLoad = false;
 
-        // Struktur state terpusat di /queueState.json
         let queueState = {
             lastNumber: 0,
-            lastCallEvent: null, // { eventId, queueId, queueNumber, customerName, deskLabel, staffName, callerDeviceId, timestamp }
+            lastCallEvent: null,
             desks: [
                 { id: 'desk_1', number: 1, label: 'Petugas 1', staffName: '', currentQueueId: null },
                 { id: 'desk_2', number: 2, label: 'Petugas 2', staffName: '', currentQueueId: null }
             ],
-            queues: [] // { id, number, rawNumber, customerName, status: 'waiting'|'serving'|'completed', deskId, deskLabel, staffName, createdAt, calledAt, completedAt, archived }
+            queues: []
         };
 
+        // Helper 14: Nama customer otomatis "Customer ###" jika nama/keterangan kosong
+        function getCustomerDisplayName(queueItem) {
+            if (!queueItem) return '-';
+            const custom = (queueItem.customerName || '').trim();
+            if (custom !== '') return custom;
+            const numStr = queueItem.number || String(queueItem.rawNumber || 1).padStart(3, '0');
+            return `Customer ${numStr}`;
+        }
+
         // ===================================================================
-        // 2. DETEKSI REGION OTOMATIS PARALEL & REAL-TIME PUSH (SSE + POLLING)
+        // 2. DETEKSI REGION OTOMATIS PARALEL & SINKRONISASI REAL-TIME
         // ===================================================================
         async function detectAndConnectFirebase() {
             updateConnectionPill('connecting', 'Menghubungkan...');
@@ -679,12 +764,10 @@
                 }
             }
 
-            // Deteksi region otomatis secara paralel
             const probes = await Promise.all(
                 FIREBASE_CANDIDATE_URLS.map(url => probeEndpoint(url))
             );
 
-            // Cek apakah salah satu merespons 401/403 (Locked Mode)
             const deniedProbe = probes.find(p => p.status === 'permission_denied');
             if (deniedProbe) {
                 DB_BASE_URL = deniedProbe.baseUrl;
@@ -692,14 +775,13 @@
                 return;
             }
 
-            // Kunci endpoint aktif pertama
             const validProbe = probes.find(p => p.ok);
             if (validProbe) {
                 DB_BASE_URL = validProbe.baseUrl;
                 await bootstrapRealtimeSync();
             } else {
-                updateConnectionPill('error', 'Gagal Terhubung ke Cloud');
-                showToast('Tidak dapat menjangkau server Firebase. Periksa koneksi internet.', 'error');
+                updateConnectionPill('error', 'Terputus');
+                showToast('Gagal terhubung ke server database. Periksa koneksi internet.', 'error');
             }
         }
 
@@ -726,8 +808,9 @@
         }
 
         function showPermissionDeniedState() {
-            updateConnectionPill('rules_error', 'Periksa Rules Firebase');
+            updateConnectionPill('rules_error', 'Cek Rules DB');
             document.getElementById('firebaseRulesBanner').classList.remove('hidden');
+            updateSettingsDbInfo();
             lucide.createIcons();
         }
 
@@ -736,15 +819,15 @@
         };
 
         window.copyRulesSnippet = function() {
-            const snippet = '{ "rules": { ".read": true, ".write": true } }';
-            copyTextSafe(snippet);
-            showToast('Kode Rules Firebase disalin ke clipboard!', 'success');
+            copyTextSafe('{ "rules": { ".read": true, ".write": true } }');
+            showToast('Kode Rules Firebase disalin!', 'success');
         };
 
         async function bootstrapRealtimeSync() {
-            updateConnectionPill('connected', 'Terhubung Live: sistem-antrean-1');
+            // 3. Label status koneksi cukup "Terhubung live"
+            updateConnectionPill('connected', 'Terhubung live');
+            updateSettingsDbInfo();
 
-            // Ambil data awal & inisialisasi jika database masih kosong (null)
             await runOptimisticTransaction((current) => {
                 if (!current || typeof current !== 'object') {
                     return getDefaultQueueState();
@@ -752,10 +835,8 @@
                 return normalizeQueueState(current);
             }, true);
 
-            // Jalankan EventSource (Server-Sent Events Firebase RTDB)
             startFirebaseSSE();
 
-            // Jalankan fallback polling cerdas setiap 2,5 detik
             if (pollingTimer) clearInterval(pollingTimer);
             pollingTimer = setInterval(async () => {
                 await fetchLatestStateQuietly();
@@ -799,12 +880,8 @@
                         console.warn('SSE patch parse error:', e);
                     }
                 });
-
-                sseConnection.onerror = () => {
-                    // Fallback polling tetap berjalan menjaga koneksi tetap sinkron
-                };
             } catch (err) {
-                console.warn('EventSource tidak tersedia, menggunakan polling:', err);
+                console.warn('SSE fallback to polling:', err);
             }
         }
 
@@ -842,13 +919,11 @@
                 if (raw) {
                     applyIncomingRemoteState(normalizeQueueState(raw));
                 }
-            } catch (e) {
-                // Abaikan error jaringan sesaat
-            }
+            } catch (e) {}
         }
 
         // ===================================================================
-        // 3. TRANSAKSI OPTIMISTIK ETAG (MENCEGAH NOMOR ANTRIAN GANDA)
+        // 3. TRANSAKSI OPTIMISTIK ETAG
         // ===================================================================
         async function runOptimisticTransaction(mutatorFn, isInitOnly = false) {
             if (!DB_BASE_URL) {
@@ -858,7 +933,6 @@
 
             const maxRetries = 8;
             for (let attempt = 0; attempt < maxRetries; attempt++) {
-                // 1. GET dengan X-Firebase-ETag: true
                 const getRes = await fetch(`${DB_BASE_URL}/queueState.json`, {
                     method: 'GET',
                     headers: { 'X-Firebase-ETag': 'true' }
@@ -872,7 +946,6 @@
                 const etag = getRes.headers.get('ETag');
                 const currentRaw = await getRes.json();
 
-                // Jika hanya inisialisasi dan data sudah ada, langsung terapkan tanpa menulis ulang
                 if (isInitOnly && currentRaw && typeof currentRaw === 'object') {
                     const normalized = normalizeQueueState(currentRaw);
                     applyIncomingRemoteState(normalized);
@@ -885,7 +958,6 @@
 
                 const cleanPayload = normalizeQueueState(nextState);
 
-                // 2. PUT dengan header If-Match: <etag>
                 const putHeaders = { 'Content-Type': 'application/json' };
                 if (etag) {
                     putHeaders['If-Match'] = etag;
@@ -898,7 +970,6 @@
                 });
 
                 if (putRes.status === 412) {
-                    // Bentrok transaksi bersamaan (Precondition Failed) -> ulangi loop
                     await new Promise(r => setTimeout(r, 60 + Math.random() * 90));
                     continue;
                 }
@@ -930,7 +1001,6 @@
             };
         }
 
-        // Firebase RTDB terkadang mengubah array menjadi object {0: ..., 1: ...}; fungsi ini menjaganya tetap array bersih
         function normalizeQueueState(raw) {
             if (!raw || typeof raw !== 'object') return getDefaultQueueState();
 
@@ -986,20 +1056,20 @@
             if (!pill) return;
             const styles = {
                 connecting: {
-                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30',
-                    dot: 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'
+                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30',
+                    dot: 'w-2 h-2 rounded-full bg-amber-500 animate-pulse'
                 },
                 connected: {
-                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
-                    dot: 'w-2 h-2 rounded-full bg-emerald-400'
+                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30',
+                    dot: 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse'
                 },
                 rules_error: {
-                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/25 text-rose-200 border border-rose-500/40',
-                    dot: 'w-2 h-2 rounded-full bg-rose-400 animate-ping'
+                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-500/25 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-500/40',
+                    dot: 'w-2 h-2 rounded-full bg-rose-500 animate-ping'
                 },
                 error: {
-                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30',
-                    dot: 'w-2 h-2 rounded-full bg-rose-400'
+                    cls: 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30',
+                    dot: 'w-2 h-2 rounded-full bg-rose-500'
                 }
             };
             const s = styles[state] || styles.connecting;
@@ -1008,14 +1078,14 @@
         }
 
         // ===================================================================
-        // 4. ROUTING 4 HALAMAN (?page=dashboard|kiosk|petugas|laporan)
+        // 4. ROUTING 5 HALAMAN (?page=dashboard|kiosk|petugas|laporan|pengaturan)
         // ===================================================================
         let activePage = getInitialPage();
 
         function getInitialPage() {
             const params = new URLSearchParams(window.location.search);
             const p = (params.get('page') || 'dashboard').toLowerCase();
-            return ['dashboard', 'kiosk', 'petugas', 'laporan'].includes(p) ? p : 'dashboard';
+            return ['dashboard', 'kiosk', 'petugas', 'laporan', 'pengaturan'].includes(p) ? p : 'dashboard';
         }
 
         window.switchPage = function(event, pageName) {
@@ -1033,19 +1103,19 @@
         });
 
         function syncPageVisibility() {
-            ['dashboard', 'kiosk', 'petugas', 'laporan'].forEach(p => {
+            ['dashboard', 'kiosk', 'petugas', 'laporan', 'pengaturan'].forEach(p => {
                 const sec = document.getElementById(`page-${p}`);
                 const nav = document.getElementById(`nav-${p}`);
                 if (sec) sec.classList.toggle('hidden', p !== activePage);
                 if (nav) {
                     nav.className = (p === activePage)
-                        ? 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow'
-                        : 'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-700';
+                        ? 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow'
+                        : 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700';
                 }
             });
 
-            if (activePage === 'petugas') {
-                renderShareDeviceLinks();
+            if (activePage === 'pengaturan') {
+                renderSettingsPage();
             }
             if (activePage === 'laporan') {
                 populateReportDeskOptions();
@@ -1054,12 +1124,11 @@
         }
 
         // ===================================================================
-        // 5. KONTROL SUARA SELEKTIF (CHIME 3 NADA + TTS id-ID)
+        // 5. KONTROL SUARA SELEKTIF (CHIME 3 NADA + TTS id-ID "ANTREAN")
         // ===================================================================
         function triggerSelectiveAnnouncement(callEvent) {
             if (!callEvent) return;
 
-            // Animasi denyut pada kartu sorotan Dashboard Monitor
             if (activePage === 'dashboard') {
                 const hero = document.getElementById('monitorHeroCard');
                 if (hero) {
@@ -1069,10 +1138,7 @@
                 }
             }
 
-            // ATURAN SUARA SELEKTIF:
-            // Hanya berbunyi pada:
-            // (a) Perangkat Panel Petugas yang menekan tombol panggil (callerDeviceId === DEVICE_ID)
-            // (b) Seluruh perangkat yang membuka Dashboard Monitor (?page=dashboard)
+            // Hanya berbunyi pada perangkat Panel Petugas pemanggil & seluruh Dashboard Monitor
             const isCallingStaffDevice = (activePage === 'petugas' && callEvent.callerDeviceId === DEVICE_ID);
             const isDashboardScreen = (activePage === 'dashboard' && monitorAudioEnabled);
 
@@ -1084,27 +1150,30 @@
         window.toggleMonitorAudio = function() {
             monitorAudioEnabled = !monitorAudioEnabled;
             const btn = document.getElementById('btnMonitorAudio');
-            const lbl = document.getElementById('labelMonitorAudio');
+            const icon = document.getElementById('iconMonitorAudio');
             if (monitorAudioEnabled) {
-                btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow transition';
-                lbl.textContent = 'Audio Monitor: AKTIF';
+                btn.className = 'p-2.5 sm:p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95';
+                btn.title = 'Suara Panggilan Monitor: Aktif';
+                icon.setAttribute('data-lucide', 'volume-2');
+                lucide.createIcons();
                 playThreeToneChime();
                 showToast('Audio Monitor diaktifkan.', 'success');
             } else {
-                btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition';
-                lbl.textContent = 'Audio Monitor: NONAKTIF';
+                btn.className = 'p-2.5 sm:p-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition active:scale-95';
+                btn.title = 'Suara Panggilan Monitor: Nonaktif';
+                icon.setAttribute('data-lucide', 'volume-x');
+                lucide.createIcons();
                 if ('speechSynthesis' in window) window.speechSynthesis.cancel();
                 showToast('Audio Monitor dinonaktifkan.', 'info');
             }
         };
 
-        // Nada bel chime 3 nada harmonis (C5 -> E5 -> G5) menggunakan Web Audio API
         function playThreeToneChime() {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
                 const ctx = new AudioCtx();
-                const frequencies = [523.25, 659.25, 783.99]; // C5, E5, G5
+                const frequencies = [523.25, 659.25, 783.99];
 
                 frequencies.forEach((freq, i) => {
                     const osc = ctx.createOscillator();
@@ -1123,9 +1192,7 @@
                     osc.start(startAt);
                     osc.stop(startAt + 0.7);
                 });
-            } catch (e) {
-                console.warn('Chime Web Audio skipped:', e);
-            }
+            } catch (e) {}
         }
 
         function playThreeToneChimeAndSpeak(queueNumber, customerName, deskLabel) {
@@ -1135,9 +1202,9 @@
                 if (!('speechSynthesis' in window)) return;
                 try {
                     window.speechSynthesis.cancel();
-                    // Eja digit nomor antrian dengan jelas: "001" -> "0 0 1"
                     const spacedDigits = String(queueNumber).split('').join(' ');
-                    let text = `Nomor antrian, ${spacedDigits}, `;
+                    // 13. Konsistensi ejaan "antrean" pada suara panggilan
+                    let text = `Nomor antrean, ${spacedDigits}, `;
                     if (customerName && customerName.trim() !== '') {
                         text += `atas nama ${customerName.trim()}, `;
                     }
@@ -1153,21 +1220,17 @@
                     if (idVoice) utter.voice = idVoice;
 
                     window.speechSynthesis.speak(utter);
-                } catch (err) {
-                    console.warn('SpeechSynthesis error:', err);
-                }
+                } catch (err) {}
             }, 780);
         }
 
         // ===================================================================
         // 6. AKSI OPERASIONAL (KIOSK, MEJA PETUGAS, PEMANGGILAN, RESET)
         // ===================================================================
-
-        // Fitur 1 & 2: Ambil Antrian + Keterangan Nama
         window.submitTakeQueue = async function(event) {
             event.preventDefault();
             const input = document.getElementById('kioskNameInput');
-            const customerName = input.value.trim();
+            const rawCustomerName = input.value.trim();
             const btn = document.getElementById('btnTakeQueue');
             btn.disabled = true;
 
@@ -1180,11 +1243,14 @@
                 const formatted = String(nextRaw).padStart(3, '0');
                 const nowISO = new Date().toISOString();
 
+                // 14. Default "Customer ###" apabila input nama/keterangan kosong
+                const finalCustomerName = rawCustomerName !== '' ? rawCustomerName : `Customer ${formatted}`;
+
                 createdTicket = {
                     id: 'q_' + Date.now() + '_' + nextRaw,
                     number: formatted,
                     rawNumber: nextRaw,
-                    customerName: customerName,
+                    customerName: finalCustomerName,
                     status: 'waiting',
                     deskId: null,
                     deskLabel: null,
@@ -1207,16 +1273,15 @@
                 const ticketCard = document.getElementById('kioskDigitalTicket');
                 ticketCard.classList.remove('hidden');
                 document.getElementById('ticketNumberDisplay').textContent = createdTicket.number;
-                document.getElementById('ticketNameDisplay').textContent = createdTicket.customerName || 'Tanpa Keterangan';
+                document.getElementById('ticketNameDisplay').textContent = getCustomerDisplayName(createdTicket);
                 document.getElementById('ticketTimeDisplay').textContent = formatDateTimeID(createdTicket.createdAt);
                 document.getElementById('ticketAheadDisplay').textContent = `${aheadCount} orang`;
 
-                showToast(`Nomor antrian ${createdTicket.number} berhasil diambil!`, 'success');
+                showToast(`Nomor antrean ${createdTicket.number} berhasil diambil!`, 'success');
                 lucide.createIcons();
             }
         };
 
-        // Fitur 3: Tambah Meja Petugas (Petugas 1, Petugas 2, Petugas 3, ...)
         window.addPetugasDesk = async function() {
             let addedLabel = '';
             const res = await runOptimisticTransaction((state) => {
@@ -1263,7 +1328,6 @@
             }
         };
 
-        // Fitur 4: Simpan Keterangan Nama Petugas Setiap Meja
         window.saveDeskStaffName = async function(deskId, rawName) {
             const trimmed = rawName.trim();
             const res = await runOptimisticTransaction((state) => {
@@ -1286,11 +1350,10 @@
             }
         };
 
-        // Fitur 5: Pemanggilan Urut Antrian (FIFO)
         window.callNextQueue = async function(deskId) {
             const waitingCheck = queueState.queues.filter(q => !q.archived && q.status === 'waiting');
             if (waitingCheck.length === 0) {
-                showToast('Tidak ada antrian menunggu saat ini.', 'warning');
+                showToast('Tidak ada antrean menunggu saat ini.', 'warning');
                 return;
             }
 
@@ -1309,7 +1372,6 @@
 
                 const nowISO = new Date().toISOString();
 
-                // Selesaikan otomatis antrian yang sebelumnya sedang dilayani di meja ini
                 if (desk.currentQueueId) {
                     const prevQ = state.queues.find(q => q.id === desk.currentQueueId);
                     if (prevQ && prevQ.status === 'serving') {
@@ -1319,6 +1381,8 @@
                 }
 
                 const nextQ = waiting[0];
+                const resolvedCustomer = getCustomerDisplayName(nextQ);
+                nextQ.customerName = resolvedCustomer;
                 nextQ.status = 'serving';
                 nextQ.deskId = desk.id;
                 nextQ.deskLabel = desk.label;
@@ -1331,7 +1395,7 @@
                     eventId: 'call_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
                     queueId: nextQ.id,
                     queueNumber: nextQ.number,
-                    customerName: nextQ.customerName || '',
+                    customerName: resolvedCustomer,
                     deskLabel: desk.label,
                     staffName: desk.staffName || '-',
                     callerDeviceId: DEVICE_ID,
@@ -1361,7 +1425,7 @@
                     eventId: 'recall_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
                     queueId: q.id,
                     queueNumber: q.number,
-                    customerName: q.customerName || '',
+                    customerName: getCustomerDisplayName(q),
                     deskLabel: desk.label,
                     staffName: desk.staffName || '-',
                     callerDeviceId: DEVICE_ID,
@@ -1396,7 +1460,7 @@
             }
         };
 
-        // Edit Keterangan Nama Antrian
+        // Edit Keterangan Nama Antrean
         let targetEditQueueId = null;
 
         window.openEditNoteModal = function(queueId) {
@@ -1404,7 +1468,7 @@
             if (!q) return;
             targetEditQueueId = queueId;
             document.getElementById('editNoteQueueNum').textContent = q.number;
-            document.getElementById('editNoteInput').value = q.customerName || '';
+            document.getElementById('editNoteInput').value = getCustomerDisplayName(q);
             document.getElementById('modalEditNote').classList.remove('hidden');
             setTimeout(() => document.getElementById('editNoteInput').focus(), 50);
         };
@@ -1423,19 +1487,21 @@
             const res = await runOptimisticTransaction((state) => {
                 const q = state.queues.find(item => item.id === qId);
                 if (!q) return null;
-                q.customerName = newText;
+                // 14. Jika dikosongkan, kembali otomatis ke "Customer ###"
+                const finalName = newText !== '' ? newText : `Customer ${q.number}`;
+                q.customerName = finalName;
                 if (state.lastCallEvent && state.lastCallEvent.queueId === qId) {
-                    state.lastCallEvent.customerName = newText;
+                    state.lastCallEvent.customerName = finalName;
                 }
                 return state;
             });
 
             if (res) {
-                showToast('Keterangan nama antrian diperbarui.', 'success');
+                showToast('Keterangan nama antrean diperbarui.', 'success');
             }
         };
 
-        // Fitur 7: Reset Antrian & Reset Meja
+        // Reset Antrean & Reset Meja
         window.openResetQueueModal = function() {
             document.getElementById('modalResetQueue').classList.remove('hidden');
             lucide.createIcons();
@@ -1457,7 +1523,6 @@
                 if (wipeAllHistory) {
                     state.queues = [];
                 } else {
-                    // Arsipkan antrian sebelumnya agar tetap masuk Laporan Rekap, sementara antrian aktif dibersihkan
                     state.queues = state.queues
                         .filter(q => q.status === 'completed' || q.status === 'serving')
                         .map(q => ({
@@ -1474,8 +1539,8 @@
                 document.getElementById('kioskDigitalTicket').classList.add('hidden');
                 showToast(
                     wipeAllHistory
-                        ? 'Seluruh nomor antrian & riwayat dihapus. Nomor kembali dari 001.'
-                        : 'Nomor antrian direset ke 001 (riwayat laporan tetap tersimpan).',
+                        ? 'Seluruh nomor antrean & riwayat dihapus. Nomor kembali dari 001.'
+                        : 'Nomor antrean direset ke 001 (riwayat laporan tetap tersimpan).',
                     'success'
                 );
             }
@@ -1522,6 +1587,7 @@
             else if (activePage === 'kiosk') renderKioskScreen();
             else if (activePage === 'petugas') renderPetugasPanel();
             else if (activePage === 'laporan') renderReportView();
+            else if (activePage === 'pengaturan') renderSettingsPage();
             lucide.createIcons();
         }
 
@@ -1535,25 +1601,23 @@
             const ev = queueState.lastCallEvent;
             if (!ev) {
                 heroCenter.innerHTML = `
-                    <div class="text-7xl sm:text-8xl lg:text-9xl font-black tracking-tight text-slate-700">---</div>
-                    <p class="text-slate-400 text-base sm:text-xl mt-4">Menunggu panggilan petugas...</p>
+                    <div class="text-7xl sm:text-8xl lg:text-9xl font-black tracking-tight text-white/35">---</div>
+                    <p class="text-indigo-100/75 text-base sm:text-xl mt-4">Menunggu panggilan petugas...</p>
                 `;
                 heroDest.textContent = '-';
                 heroStaff.textContent = '-';
                 callTimeEl.textContent = '-';
             } else {
+                // 5. Kotak Nomor Antrean Dipanggil: Hapus label keterangan nama customer
                 heroCenter.innerHTML = `
                     <div class="text-7xl sm:text-8xl lg:text-9xl font-black tracking-tight text-white drop-shadow-lg">${escapeHtml(ev.queueNumber)}</div>
-                    <div class="mt-4 text-2xl sm:text-4xl font-extrabold text-amber-300 truncate px-2">
-                        ${ev.customerName ? escapeHtml(ev.customerName) : '<span class="text-slate-400 font-medium text-lg sm:text-xl">Tanpa keterangan nama</span>'}
-                    </div>
                 `;
                 heroDest.textContent = ev.deskLabel || '-';
                 heroStaff.textContent = ev.staffName || '-';
                 callTimeEl.textContent = 'Dipanggil pukul ' + formatTimeID(ev.timestamp);
             }
 
-            // Daftar antrian menunggu (aktif)
+            // 6. Daftar Antrean Berikutnya: Jika kosong tampilkan "Customer 001" sesuai nomor urut
             const waitingActive = queueState.queues
                 .filter(q => !q.archived && q.status === 'waiting')
                 .sort((a, b) => a.rawNumber - b.rawNumber);
@@ -1569,22 +1633,25 @@
 
             const nextList = document.getElementById('monitorNextList');
             if (waitingActive.length === 0) {
-                nextList.innerHTML = `<div class="py-10 text-center text-slate-500 text-sm">Tidak ada antrian menunggu</div>`;
+                nextList.innerHTML = `<div class="py-10 text-center text-slate-400 dark:text-slate-500 text-sm">Tidak ada antrean menunggu</div>`;
             } else {
-                nextList.innerHTML = waitingActive.slice(0, 8).map((q, idx) => `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-800/85 border border-slate-700/70">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-black text-base shrink-0">${escapeHtml(q.number)}</span>
-                            <span class="text-sm font-semibold text-slate-200 truncate">
-                                ${q.customerName ? escapeHtml(q.customerName) : '<span class="text-slate-500 italic font-normal">Tanpa keterangan</span>'}
-                            </span>
+                nextList.innerHTML = waitingActive.slice(0, 8).map((q, idx) => {
+                    const displayCustomer = getCustomerDisplayName(q);
+                    return `
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/85 border border-slate-200 dark:border-slate-700/70">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-black text-base shrink-0">${escapeHtml(q.number)}</span>
+                                <span class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                                    ${escapeHtml(displayCustomer)}
+                                </span>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400 shrink-0">#${idx + 1}</span>
                         </div>
-                        <span class="text-xs font-bold text-slate-400 shrink-0">#${idx + 1}</span>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             }
 
-            // Grid status semua meja petugas aktif
+            // Grid status semua meja petugas aktif (juga tanpa label keterangan nama customer)
             const desksContainer = document.getElementById('monitorDesksContainer');
             const sortedDesks = [...queueState.desks].sort((a, b) => a.number - b.number);
 
@@ -1594,66 +1661,37 @@
                     : null;
 
                 return `
-                    <div class="rounded-2xl p-5 border ${currentQ ? 'bg-slate-900 border-emerald-500/60 shadow-lg shadow-emerald-950/40' : 'bg-slate-900/65 border-slate-800'} flex flex-col justify-between">
+                    <div class="rounded-2xl p-5 border ${currentQ ? 'bg-white dark:bg-slate-900 border-emerald-500/70 shadow-md' : 'bg-white/85 dark:bg-slate-900/65 border-slate-200 dark:border-slate-800'} flex flex-col justify-between transition-colors">
                         <div class="flex items-center justify-between">
-                            <span class="text-base sm:text-lg font-extrabold text-indigo-300">${escapeHtml(desk.label)}</span>
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${currentQ ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                            <span class="text-base sm:text-lg font-extrabold text-indigo-700 dark:text-indigo-300">${escapeHtml(desk.label)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${currentQ ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">
                                 ${currentQ ? 'Melayani' : 'Siap'}
                             </span>
                         </div>
-                        <div class="my-4 text-center">
-                            <div class="text-4xl sm:text-5xl font-black ${currentQ ? 'text-white' : 'text-slate-700'}">${currentQ ? escapeHtml(currentQ.number) : '---'}</div>
-                            <p class="text-xs sm:text-sm text-amber-200/90 font-medium mt-1.5 truncate">${currentQ && currentQ.customerName ? escapeHtml(currentQ.customerName) : '&nbsp;'}</p>
+                        <div class="my-5 text-center">
+                            <div class="text-4xl sm:text-5xl font-black ${currentQ ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-slate-700'}">${currentQ ? escapeHtml(currentQ.number) : '---'}</div>
                         </div>
-                        <div class="pt-3 border-t border-slate-800 text-xs text-slate-400 truncate">
-                            Petugas: <strong class="text-slate-200">${desk.staffName ? escapeHtml(desk.staffName) : '-'}</strong>
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 truncate">
+                            Petugas: <strong class="text-slate-800 dark:text-slate-200">${desk.staffName ? escapeHtml(desk.staffName) : '-'}</strong>
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        // Render Halaman 2: Ambil Antrian / Kiosk (?page=kiosk)
+        // Render Halaman 2: Ambil Antrean / Kiosk (?page=kiosk)
         function renderKioskScreen() {
             const waitingActive = queueState.queues.filter(q => !q.archived && q.status === 'waiting').length;
             const nextNum = String((queueState.lastNumber || 0) + 1).padStart(3, '0');
             document.getElementById('kioskWaitingStat').textContent = waitingActive;
             document.getElementById('kioskNextNumberStat').textContent = nextNum;
+            const input = document.getElementById('kioskNameInput');
+            if (input) {
+                input.placeholder = `Contoh: Customer ${nextNum} / Ahmad Fauzi`;
+            }
         }
 
         // Render Halaman 3: Panel Petugas (?page=petugas)
-        function renderShareDeviceLinks() {
-            const baseUrl = window.location.origin + window.location.pathname;
-            const targets = [
-                { key: 'dashboard', title: 'Dashboard Monitor (TV)', badge: 'Layar Ruang Tunggu', color: 'indigo' },
-                { key: 'kiosk', title: 'Ambil Antrian (Kiosk)', badge: 'Tablet / HP Masuk', color: 'emerald' },
-                { key: 'petugas', title: 'Panel Petugas (Loket)', badge: 'Komputer / HP Petugas', color: 'amber' },
-                { key: 'laporan', title: 'Laporan Rekap', badge: 'Admin / Pimpinan', color: 'slate' }
-            ];
-
-            const container = document.getElementById('deviceShareCards');
-            container.innerHTML = targets.map(t => {
-                const fullUrl = `${baseUrl}?page=${t.key}`;
-                return `
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2.5">
-                        <div>
-                            <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-700 mb-1">${t.badge}</span>
-                            <p class="text-xs font-extrabold text-slate-800">${t.title}</p>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button onclick="copyShareUrl('${fullUrl}')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1 transition">
-                                <i data-lucide="copy" class="w-3 h-3"></i>
-                                <span>Salin Link</span>
-                            </button>
-                            <a href="${fullUrl}" target="_blank" class="py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition" title="Buka di Tab Baru">
-                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                            </a>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
         function renderPetugasPanel() {
             const waitingActive = queueState.queues
                 .filter(q => !q.archived && q.status === 'waiting')
@@ -1662,7 +1700,6 @@
             document.getElementById('petugasWaitingCount').textContent = waitingActive.length;
             document.getElementById('petugasNextQueue').textContent = waitingActive.length > 0 ? waitingActive[0].number : '-';
 
-            // Render kartu setiap meja Petugas
             const grid = document.getElementById('petugasDesksGrid');
             const sortedDesks = [...queueState.desks].sort((a, b) => a.number - b.number);
 
@@ -1672,9 +1709,9 @@
                     : null;
 
                 return `
-                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col justify-between">
                         <div>
-                            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+                            <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="monitor-speaker" class="w-4 h-4 text-indigo-400"></i>
                                     <span class="font-extrabold text-base">${escapeHtml(desk.label)}</span>
@@ -1686,36 +1723,35 @@
                                 ` : ''}
                             </div>
 
-                            <!-- Input Keterangan Nama Petugas -->
-                            <div class="p-4 bg-slate-50 border-b border-slate-100">
-                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Petugas</label>
+                            <!-- 12. Placeholder nama petugas: "Misal: Syihabuddin" -->
+                            <div class="p-4 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Nama Petugas</label>
                                 <input type="text"
                                     value="${escapeHtml(desk.staffName || '')}"
                                     onchange="saveDeskStaffName('${desk.id}', this.value)"
-                                    placeholder="Ketik nama petugas (misal: Budi)..."
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500">
+                                    placeholder="Misal: Syihabuddin"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-500">
                             </div>
 
                             <!-- Nomor Sedang Dilayani -->
                             <div class="p-5 text-center">
                                 <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Sedang Melayani</p>
                                 ${activeQ ? `
-                                    <div class="text-5xl font-black text-indigo-700 my-2">${escapeHtml(activeQ.number)}</div>
-                                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold max-w-full">
-                                        <span class="truncate">${activeQ.customerName ? escapeHtml(activeQ.customerName) : 'Tanpa keterangan'}</span>
-                                        <button onclick="openEditNoteModal('${activeQ.id}')" class="text-indigo-600 hover:text-indigo-800 shrink-0" title="Edit Keterangan">
+                                    <div class="text-5xl font-black text-indigo-700 dark:text-indigo-400 my-2">${escapeHtml(activeQ.number)}</div>
+                                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold max-w-full">
+                                        <span class="truncate">${escapeHtml(getCustomerDisplayName(activeQ))}</span>
+                                        <button onclick="openEditNoteModal('${activeQ.id}')" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 shrink-0" title="Edit Keterangan">
                                             <i data-lucide="pencil" class="w-3 h-3"></i>
                                         </button>
                                     </div>
                                     <p class="text-[11px] text-slate-400 mt-2">Dipanggil pukul ${formatTimeID(activeQ.calledAt)}</p>
                                 ` : `
-                                    <div class="text-4xl font-black text-slate-300 my-3">---</div>
-                                    <p class="text-xs text-slate-400">Siap memanggil urutan antrian berikutnya</p>
+                                    <div class="text-4xl font-black text-slate-300 dark:text-slate-700 my-3">---</div>
+                                    <p class="text-xs text-slate-400">Siap memanggil urutan antrean berikutnya</p>
                                 `}
                             </div>
                         </div>
 
-                        <!-- Tombol Aksi Panggil Berikutnya, Panggil Ulang & Selesai -->
                         <div class="p-4 pt-0 space-y-2">
                             <button onclick="callNextQueue('${desk.id}')" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
                                 <i data-lucide="volume-2" class="w-4 h-4"></i>
@@ -1724,7 +1760,7 @@
 
                             ${activeQ ? `
                                 <div class="grid grid-cols-2 gap-2">
-                                    <button onclick="recallCurrentQueue('${desk.id}')" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                                    <button onclick="recallCurrentQueue('${desk.id}')" class="py-2 px-3 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 font-bold text-xs flex items-center justify-center gap-1.5 transition">
                                         <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
                                         <span>Panggil Ulang</span>
                                     </button>
@@ -1739,29 +1775,86 @@
                 `;
             }).join('');
 
-            // Render daftar antrian menunggu
+            // Render daftar antrean menunggu (14. Default "Customer ###")
             const listEl = document.getElementById('petugasWaitingList');
             if (waitingActive.length === 0) {
-                listEl.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Tidak ada antrian menunggu saat ini.</div>`;
+                listEl.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Tidak ada antrean menunggu saat ini.</div>`;
             } else {
                 listEl.innerHTML = waitingActive.map((q, idx) => `
-                    <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50 transition">
+                    <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                         <div class="flex items-center gap-3">
                             <span class="text-xs font-bold text-slate-400 w-6">#${idx + 1}</span>
-                            <span class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-800 border border-indigo-200 font-black text-sm">${escapeHtml(q.number)}</span>
+                            <span class="px-3 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-black text-sm">${escapeHtml(q.number)}</span>
                             <div>
-                                <p class="text-sm font-bold text-slate-800">
-                                    ${q.customerName ? escapeHtml(q.customerName) : '<span class="text-slate-400 italic font-normal">Belum ada keterangan nama</span>'}
+                                <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                    ${escapeHtml(getCustomerDisplayName(q))}
                                 </p>
                                 <p class="text-[11px] text-slate-400">Waktu ambil: ${formatDateTimeID(q.createdAt)}</p>
                             </div>
                         </div>
-                        <button onclick="openEditNoteModal('${q.id}')" class="self-end sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-xs font-bold transition">
+                        <button onclick="openEditNoteModal('${q.id}')" class="self-end sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-bold transition">
                             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                            <span>${q.customerName ? 'Edit Keterangan' : 'Beri Keterangan'}</span>
+                            <span>Edit Keterangan</span>
                         </button>
                     </div>
                 `).join('');
+            }
+        }
+
+        // Render Halaman 5: Pengaturan & Konfigurasi (?page=pengaturan)
+        function renderSettingsPage() {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const targets = [
+                { key: 'dashboard', title: 'Dashboard Monitor (TV)', badge: 'Layar Ruang Tunggu' },
+                { key: 'kiosk', title: 'Ambil Antrean (Kiosk)', badge: 'Tablet / HP Masuk' },
+                { key: 'petugas', title: 'Panel Petugas (Loket)', badge: 'Komputer / HP Petugas' },
+                { key: 'laporan', title: 'Laporan Rekap', badge: 'Admin / Pimpinan' },
+                { key: 'pengaturan', title: 'Pengaturan Sistem', badge: 'Konfigurasi' }
+            ];
+
+            const container = document.getElementById('settingsShareCards');
+            if (container) {
+                container.innerHTML = targets.map(t => {
+                    const fullUrl = `${baseUrl}?page=${t.key}`;
+                    return `
+                        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+                            <div>
+                                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 mb-1">${t.badge}</span>
+                                <p class="text-sm font-extrabold text-slate-800 dark:text-white">${t.title}</p>
+                                <p class="text-[11px] font-mono text-slate-400 truncate mt-1">${escapeHtml(fullUrl)}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="copyShareUrl('${fullUrl}')" class="flex-1 py-2 px-3 rounded-lg bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin Link</span>
+                                </button>
+                                <a href="${fullUrl}" target="_blank" class="py-2 px-3 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-700 dark:text-white border border-slate-200 dark:border-slate-600 text-xs font-bold flex items-center justify-center transition" title="Buka di Tab Baru">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateSettingsDbInfo();
+            updateThemeLabels();
+        }
+
+        function updateSettingsDbInfo() {
+            const input = document.getElementById('dbBaseUrlInput');
+            if (input) {
+                input.value = DB_BASE_URL || localStorage.getItem('custom_rtdb_base_url') || FIREBASE_CANDIDATE_URLS[0];
+            }
+            const badge = document.getElementById('settingsDbBadge');
+            if (badge) {
+                if (DB_BASE_URL) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300';
+                    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Terhubung live</span>';
+                } else {
+                    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300';
+                    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Menunggu Koneksi</span>';
+                }
             }
         }
 
@@ -1859,7 +1952,6 @@
             document.getElementById('statServing').textContent = rows.filter(r => r.status === 'serving').length;
             document.getElementById('statWaiting').textContent = rows.filter(r => r.status === 'waiting').length;
 
-            // Rekap jumlah pelayanan per meja / petugas
             const deskSummary = {};
             queueState.desks.forEach(d => {
                 deskSummary[d.label] = { label: d.label, staffName: d.staffName || '-', count: 0 };
@@ -1881,39 +1973,38 @@
             breakdownEl.innerHTML = summaryList.length === 0
                 ? `<p class="text-xs text-slate-400">Belum ada data meja.</p>`
                 : summaryList.map(item => `
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                         <div class="min-w-0">
-                            <p class="font-extrabold text-sm text-slate-800">${escapeHtml(item.label)}</p>
-                            <p class="text-xs text-slate-500 truncate">Petugas: ${escapeHtml(item.staffName)}</p>
+                            <p class="font-extrabold text-sm text-slate-800 dark:text-white">${escapeHtml(item.label)}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Petugas: ${escapeHtml(item.staffName)}</p>
                         </div>
-                        <span class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-black text-sm">${item.count}</span>
+                        <span class="px-3 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 font-black text-sm">${item.count}</span>
                     </div>
                 `).join('');
 
-            // Tabel detail laporan
             const tbody = document.getElementById('repTableBody');
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">Tidak ada data antrian pada rentang tanggal atau filter meja yang dipilih.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">Tidak ada data antrean pada rentang tanggal atau filter meja yang dipilih.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map(q => {
                 const badge = {
-                    waiting: '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Menunggu</span>',
-                    serving: '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">Dilayani</span>',
-                    completed: '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Selesai</span>'
+                    waiting: '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300">Menunggu</span>',
+                    serving: '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300">Dilayani</span>',
+                    completed: '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300">Selesai</span>'
                 }[q.status] || q.status;
 
                 return `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-4 text-xs text-slate-700">
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <td class="py-3 px-4 text-xs text-slate-700 dark:text-slate-300">
                             <div class="font-semibold">Ambil: ${formatDateTimeID(q.createdAt)}</div>
                             ${q.calledAt ? `<div class="text-slate-400 mt-0.5">Panggil: ${formatTimeID(q.calledAt)}${q.completedAt ? ' • Selesai: ' + formatTimeID(q.completedAt) : ''}</div>` : ''}
                         </td>
-                        <td class="py-3 px-4 font-extrabold text-slate-800">${q.deskLabel ? escapeHtml(q.deskLabel) : '<span class="text-slate-400 font-normal">-</span>'}</td>
-                        <td class="py-3 px-4 font-medium text-slate-700">${q.staffName ? escapeHtml(q.staffName) : '<span class="text-slate-400">-</span>'}</td>
-                        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-black text-xs">${escapeHtml(q.number)}</span></td>
-                        <td class="py-3 px-4 font-medium text-slate-800">${q.customerName ? escapeHtml(q.customerName) : '<span class="text-slate-400">-</span>'}</td>
+                        <td class="py-3 px-4 font-extrabold text-slate-800 dark:text-white">${q.deskLabel ? escapeHtml(q.deskLabel) : '<span class="text-slate-400 font-normal">-</span>'}</td>
+                        <td class="py-3 px-4 font-medium text-slate-700 dark:text-slate-300">${q.staffName ? escapeHtml(q.staffName) : '<span class="text-slate-400">-</span>'}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-black text-xs">${escapeHtml(q.number)}</span></td>
+                        <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(getCustomerDisplayName(q))}</td>
                         <td class="py-3 px-4">${badge}</td>
                     </tr>
                 `;
@@ -1928,7 +2019,7 @@
             }
 
             const statusLabels = { waiting: 'Menunggu', serving: 'Dilayani', completed: 'Selesai' };
-            const headers = ['No', 'Tanggal & Waktu Ambil', 'Waktu Panggil', 'Waktu Selesai', 'Meja', 'Nama Petugas', 'Nomor Antrian', 'Nama / Keterangan Antrian', 'Status'];
+            const headers = ['No', 'Tanggal & Waktu Ambil', 'Waktu Panggil', 'Waktu Selesai', 'Meja', 'Nama Petugas', 'Nomor Antrean', 'Nama / Keterangan Antrean', 'Status'];
             const lines = rows.map((q, idx) => [
                 idx + 1,
                 `"${formatDateTimeID(q.createdAt)}"`,
@@ -1937,17 +2028,16 @@
                 `"${(q.deskLabel || '-').replace(/"/g, '""')}"`,
                 `"${(q.staffName || '-').replace(/"/g, '""')}"`,
                 `"${q.number}"`,
-                `"${(q.customerName || '-').replace(/"/g, '""')}"`,
+                `"${getCustomerDisplayName(q).replace(/"/g, '""')}"`,
                 `"${statusLabels[q.status] || q.status}"`
             ].join(','));
 
-            // UTF-8 BOM (\uFEFF) agar kolom dan karakter Indonesia terbuka rapi di Microsoft Excel
             const csvContent = '\uFEFF' + [headers.join(','), ...lines].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `Laporan_Rekap_Antrian_${getTodayLocalISO()}.csv`;
+            link.download = `Laporan_Rekap_Antrean_PSB_${getTodayLocalISO()}.csv`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -1956,8 +2046,36 @@
         };
 
         // ===================================================================
-        // 9. UTILITAS TV MODE, MODAL PENGATURAN DB & HELPER
+        // 9. DARK MODE, TV FULLSCREEN, PENGATURAN DB & HELPER
         // ===================================================================
+        function initDarkMode() {
+            const savedTheme = localStorage.getItem('psb_theme_mode');
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            }
+            updateThemeLabels();
+        }
+
+        window.toggleDarkMode = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('psb_theme_mode', isDark ? 'dark' : 'light');
+            updateThemeLabels();
+            lucide.createIcons();
+            showToast(isDark ? 'Mode Gelap (Dark Mode) diaktifkan.' : 'Mode Terang (Light Mode) diaktifkan.', 'info');
+        };
+
+        function updateThemeLabels() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const lbl = document.getElementById('settingsThemeLabel');
+            if (lbl) {
+                lbl.textContent = isDark ? 'Aktifkan Light Mode' : 'Aktifkan Dark Mode';
+            }
+        }
+
         window.toggleFullscreenTV = function() {
             if (!document.fullscreenElement) {
                 document.documentElement.requestFullscreen().catch(() => {
@@ -1971,36 +2089,28 @@
         window.toggleCleanTvMode = function() {
             isCleanTvHeaderHidden = !isCleanTvHeaderHidden;
             const header = document.getElementById('appHeader');
-            const label = document.getElementById('labelCleanTvMode');
+            const floatBtn = document.getElementById('floatingShowHeaderBtn');
             if (isCleanTvHeaderHidden) {
                 header.classList.add('hidden');
-                label.textContent = 'Tampilkan Menu Atas';
+                floatBtn.classList.remove('hidden');
             } else {
                 header.classList.remove('hidden');
-                label.textContent = 'Sembunyikan Menu Atas';
+                floatBtn.classList.add('hidden');
             }
-        };
-
-        window.openDbSettingsModal = function() {
-            document.getElementById('dbBaseUrlInput').value = DB_BASE_URL || FIREBASE_CANDIDATE_URLS[0];
-            document.getElementById('modalDbSettings').classList.remove('hidden');
-        };
-
-        window.closeDbSettingsModal = function() {
-            document.getElementById('modalDbSettings').classList.add('hidden');
+            lucide.createIcons();
         };
 
         window.saveCustomDbUrl = function() {
             const val = document.getElementById('dbBaseUrlInput').value.trim().replace(/\/+$/, '');
             if (!val) return;
             localStorage.setItem('custom_rtdb_base_url', val);
-            closeDbSettingsModal();
+            showToast('Menyimpan & menguji koneksi database...', 'info');
             detectAndConnectFirebase();
         };
 
         window.resetDefaultDbUrl = function() {
             localStorage.removeItem('custom_rtdb_base_url');
-            closeDbSettingsModal();
+            showToast('Mendeteksi endpoint database otomatis...', 'info');
             detectAndConnectFirebase();
         };
 
@@ -2057,7 +2167,7 @@
                 success: 'bg-emerald-600 text-white border-emerald-500',
                 error: 'bg-rose-600 text-white border-rose-500',
                 warning: 'bg-amber-600 text-white border-amber-500',
-                info: 'bg-slate-900 text-white border-slate-700'
+                info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
             };
             toast.className = `px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-bold transition-all duration-300 ${palette[type] || palette.info}`;
             toast.textContent = message;
@@ -2082,6 +2192,7 @@
         // 10. INISIALISASI SAAT HALAMAN DIMUAT
         // ===================================================================
         window.addEventListener('DOMContentLoaded', () => {
+            initDarkMode();
             updateLiveClocks();
             setInterval(updateLiveClocks, 1000);
             initReportDefaultDates();
@@ -2094,4 +2205,3 @@
     </script>
 </body>
 </html>
-```
