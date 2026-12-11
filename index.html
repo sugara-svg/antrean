@@ -273,7 +273,7 @@
                         <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-500"></i>
                         <span>Status Semua Meja Petugas Aktif</span>
                     </h3>
-                    <div id="monitorDesksContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <div id="monitorDesksContainer" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                         <!-- Kartu status meja petugas dirender via JS -->
                     </div>
                 </div>
@@ -396,24 +396,16 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="addPetugasDesk()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">
-                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <span>+ Tambah Meja Petugas</span>
-                    </button>
-                    <button onclick="openResetQueueModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-xs font-bold transition">
-                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                        <span>Reset Antrean</span>
-                    </button>
-                    <button onclick="openResetDeskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 text-xs font-bold transition">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                        <span>Reset Meja</span>
+                <div class="flex items-center gap-2.5">
+                    <button onclick="addPetugasDesk()" title="Tambah Meja Petugas" aria-label="Tambah Meja Petugas"
+                        class="p-2.5 sm:p-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-95">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Grid Kartu Meja Petugas (Petugas 1, Petugas 2, Petugas 3, ...) -->
-            <div id="petugasDesksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div id="petugasDesksGrid" class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                 <!-- Kartu meja dirender via JS -->
             </div>
 
@@ -512,7 +504,7 @@
             <!-- Rekap Jumlah Pelayanan Per Meja / Petugas -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 print-clean">
                 <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">Rekap Jumlah Pelayanan Per Meja Petugas</h3>
-                <div id="repDeskBreakdown" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                <div id="repDeskBreakdown" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                     <!-- Kartu rekap per meja dirender via JS -->
                 </div>
             </div>
@@ -630,6 +622,27 @@
                     <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-300"></i>
                     <span id="settingsThemeLabel">Aktifkan Dark Mode</span>
                 </button>
+            </div>
+
+            <!-- Pengaturan Reset Antrean & Reset Meja Petugas -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
+                        <span>Reset Data Antrean &amp; Meja Petugas</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Atur ulang nomor antrean kembali ke 001 atau kembalikan susunan meja petugas ke pengaturan awal.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-center shrink-0">
+                    <button onclick="openResetQueueModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-xs font-bold transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Reset Antrean</span>
+                    </button>
+                    <button onclick="openResetDeskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 text-xs font-bold transition">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Reset Meja</span>
+                    </button>
+                </div>
             </div>
         </section>
     </main>
@@ -761,6 +774,11 @@
             const defaultPlaceholder = getCustomerPlaceholder(queueItem);
             if (raw === '' || raw === defaultPlaceholder) return '';
             return raw;
+        }
+
+        // Helper: Mendapatkan nama tampilan customer (keterangan asli atau placeholder Customer ###)
+        function getCustomerDisplayName(queueItem) {
+            return getRawCustomerNote(queueItem) || getCustomerPlaceholder(queueItem);
         }
 
         // Helper: Render HTML keterangan customer (normal jika terisi, buram & miring jika kosong)
@@ -1479,34 +1497,6 @@
             }
         };
 
-        window.recallCurrentQueue = async function(deskId) {
-            let recalledNum = '';
-            const res = await runOptimisticTransaction((state) => {
-                const desk = state.desks.find(d => d.id === deskId);
-                if (!desk || !desk.currentQueueId) return null;
-                const q = state.queues.find(item => item.id === desk.currentQueueId);
-                if (!q) return null;
-
-                const nowISO = new Date().toISOString();
-                state.lastCallEvent = {
-                    eventId: 'recall_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-                    queueId: q.id,
-                    queueNumber: q.number,
-                    customerName: getCustomerDisplayName(q),
-                    deskLabel: desk.label,
-                    staffName: desk.staffName || '-',
-                    callerDeviceId: DEVICE_ID,
-                    timestamp: nowISO
-                };
-                recalledNum = q.number;
-                return state;
-            });
-
-            if (res && recalledNum) {
-                showToast(`Memanggil ulang nomor ${recalledNum}`, 'info');
-            }
-        };
-
         window.completeCurrentQueue = async function(deskId) {
             let deskName = '';
             const res = await runOptimisticTransaction((state) => {
@@ -1855,15 +1845,16 @@
                                     <p class="text-xs text-slate-400">Siap memanggil urutan antrean berikutnya</p>
                                 `}
                             </div>
+                        </div>
 
-                        <div class="p-4 pt-0 space-y-2">
-                            <button onclick="callNextQueue('${desk.id}')" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        <div class="p-3 sm:p-4 pt-0 space-y-2">
+                            <button onclick="callNextQueue('${desk.id}')" class="w-full py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                                <i data-lucide="volume-2" class="w-4 h-4 shrink-0"></i>
                                 <span>Panggil Berikutnya</span>
                             </button>
 
                             ${activeQ ? `
-                                <div class="grid grid-cols-2 gap-2">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <button onclick="recallCurrentQueue('${desk.id}')" class="py-2 px-3 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 font-bold text-xs flex items-center justify-center gap-1.5 transition">
                                         <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
                                         <span>Panggil Ulang</span>
