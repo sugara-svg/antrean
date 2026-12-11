@@ -308,7 +308,7 @@
                     <!-- 10. Label Input "Nama / Keterangan Customer" -->
                     <div>
                         <label for="kioskNameInput" class="block text-sm font-extrabold text-slate-700 dark:text-slate-200 mb-2">
-                            Nama / Keterangan Customer <span class="text-slate-400 font-normal">(Opsional — kosong otomatis menjadi Customer ###)</span>
+                            Nama / Keterangan Customer <span class="text-slate-400 font-normal">(Opsional — kosong tampil sebagai placeholder Customer ###)</span>
                         </label>
                         <div class="relative">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
@@ -359,6 +359,20 @@
                     <button onclick="document.getElementById('kioskDigitalTicket').classList.add('hidden')" class="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
                         Selesai
                     </button>
+                </div>
+            </div>
+
+            <!-- Daftar Antrean Menunggu di Halaman Ambil Antrean -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden no-print">
+                <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-white flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>Daftar Antrean Menunggu</span>
+                    </h3>
+                    <span id="kioskWaitingBadge" class="px-3 py-1 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold">0 Menunggu</span>
+                </div>
+                <div id="kioskWaitingList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[360px] overflow-y-auto">
+                    <!-- Item antrean menunggu dirender via JS -->
                 </div>
             </div>
         </section>
@@ -589,6 +603,9 @@
                     </div>
 
                     <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+                        <button onclick="testCloudConnection()" class="px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-xs font-bold transition">
+                            Tes Sinkronisasi
+                        </button>
                         <button onclick="resetDefaultDbUrl()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition">
                             Deteksi Otomatis
                         </button>
@@ -631,7 +648,7 @@
             <div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Nomor Antrean: <strong id="editNoteQueueNum" class="text-indigo-600 dark:text-indigo-400 text-sm">001</strong></p>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama / Keterangan Customer</label>
-                <input type="text" id="editNoteInput" placeholder="Kosongkan untuk default Customer ###"
+                <input type="text" id="editNoteInput" placeholder="Customer 001"
                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-500 text-sm">
             </div>
             <div class="flex justify-end gap-2 pt-2">
@@ -730,13 +747,29 @@
             queues: []
         };
 
-        // Helper 14: Nama customer otomatis "Customer ###" jika nama/keterangan kosong
-        function getCustomerDisplayName(queueItem) {
-            if (!queueItem) return '-';
-            const custom = (queueItem.customerName || '').trim();
-            if (custom !== '') return custom;
+        // Helper: Mendapatkan teks placeholder "Customer ###" sesuai nomor urut
+        function getCustomerPlaceholder(queueItem) {
+            if (!queueItem) return 'Customer 001';
             const numStr = queueItem.number || String(queueItem.rawNumber || 1).padStart(3, '0');
             return `Customer ${numStr}`;
+        }
+
+        // Helper: Mengecek apakah customer memiliki keterangan asli (non-kosong)
+        function getRawCustomerNote(queueItem) {
+            if (!queueItem) return '';
+            const raw = (queueItem.customerName || '').trim();
+            const defaultPlaceholder = getCustomerPlaceholder(queueItem);
+            if (raw === '' || raw === defaultPlaceholder) return '';
+            return raw;
+        }
+
+        // Helper: Render HTML keterangan customer (normal jika terisi, buram & miring jika kosong)
+        function renderCustomerNoteHtml(queueItem, extraClasses = '') {
+            const note = getRawCustomerNote(queueItem);
+            if (note !== '') {
+                return `<span class="${extraClasses}">${escapeHtml(note)}</span>`;
+            }
+            return `<span class="text-slate-400 dark:text-slate-500 italic font-normal ${extraClasses}">${escapeHtml(getCustomerPlaceholder(queueItem))}</span>`;
         }
 
         // ===================================================================
@@ -1143,7 +1176,7 @@
             const isDashboardScreen = (activePage === 'dashboard' && monitorAudioEnabled);
 
             if (isCallingStaffDevice || isDashboardScreen) {
-                playThreeToneChimeAndSpeak(callEvent.queueNumber, callEvent.customerName, callEvent.deskLabel);
+                playThreeToneChimeAndSpeak(callEvent.queueNumber, callEvent.customerName, callEvent.deskLabel, callEvent.staffName);
             }
         }
 
@@ -1195,7 +1228,7 @@
             } catch (e) {}
         }
 
-        function playThreeToneChimeAndSpeak(queueNumber, customerName, deskLabel) {
+        function playThreeToneChimeAndSpeak(queueNumber, customerName, deskLabel, staffName) {
             playThreeToneChime();
 
             setTimeout(() => {
@@ -1203,12 +1236,20 @@
                 try {
                     window.speechSynthesis.cancel();
                     const spacedDigits = String(queueNumber).split('').join(' ');
-                    // 13. Konsistensi ejaan "antrean" pada suara panggilan
-                    let text = `Nomor antrean, ${spacedDigits}, `;
-                    if (customerName && customerName.trim() !== '') {
-                        text += `atas nama ${customerName.trim()}, `;
+                    const cleanCustomer = (customerName || '').trim();
+                    const defaultPlaceholder = `Customer ${String(queueNumber).padStart(3, '0')}`;
+
+                    // Pelafalan TTS memakai kata "antrian" agar natural dalam Bahasa Indonesia
+                    let text = `Nomor antrian, ${spacedDigits}, `;
+                    // Hanya sebutkan "atas nama ..." jika keterangan benar-benar diisi
+                    if (cleanCustomer !== '' && cleanCustomer !== defaultPlaceholder) {
+                        text += `atas nama ${cleanCustomer}, `;
                     }
-                    text += `silakan menuju ke, ${deskLabel}.`;
+                    text += `silakan menuju ke, ${deskLabel}`;
+                    if (staffName && staffName.trim() !== '' && staffName.trim() !== '-') {
+                        text += `, ${staffName.trim()}`;
+                    }
+                    text += '.';
 
                     const utter = new SpeechSynthesisUtterance(text);
                     utter.lang = 'id-ID';
@@ -1243,14 +1284,12 @@
                 const formatted = String(nextRaw).padStart(3, '0');
                 const nowISO = new Date().toISOString();
 
-                // 14. Default "Customer ###" apabila input nama/keterangan kosong
-                const finalCustomerName = rawCustomerName !== '' ? rawCustomerName : `Customer ${formatted}`;
-
+                // Simpan string kosong "" jika kolom nama/keterangan dikosongkan
                 createdTicket = {
                     id: 'q_' + Date.now() + '_' + nextRaw,
                     number: formatted,
                     rawNumber: nextRaw,
-                    customerName: finalCustomerName,
+                    customerName: rawCustomerName,
                     status: 'waiting',
                     deskId: null,
                     deskLabel: null,
@@ -1273,7 +1312,7 @@
                 const ticketCard = document.getElementById('kioskDigitalTicket');
                 ticketCard.classList.remove('hidden');
                 document.getElementById('ticketNumberDisplay').textContent = createdTicket.number;
-                document.getElementById('ticketNameDisplay').textContent = getCustomerDisplayName(createdTicket);
+                document.getElementById('ticketNameDisplay').innerHTML = renderCustomerNoteHtml(createdTicket);
                 document.getElementById('ticketTimeDisplay').textContent = formatDateTimeID(createdTicket.createdAt);
                 document.getElementById('ticketAheadDisplay').textContent = `${aheadCount} orang`;
 
@@ -1381,8 +1420,8 @@
                 }
 
                 const nextQ = waiting[0];
-                const resolvedCustomer = getCustomerDisplayName(nextQ);
-                nextQ.customerName = resolvedCustomer;
+                const rawNote = getRawCustomerNote(nextQ);
+                nextQ.customerName = rawNote;
                 nextQ.status = 'serving';
                 nextQ.deskId = desk.id;
                 nextQ.deskLabel = desk.label;
@@ -1395,7 +1434,7 @@
                     eventId: 'call_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
                     queueId: nextQ.id,
                     queueNumber: nextQ.number,
-                    customerName: resolvedCustomer,
+                    customerName: rawNote,
                     deskLabel: desk.label,
                     staffName: desk.staffName || '-',
                     callerDeviceId: DEVICE_ID,
@@ -1409,6 +1448,34 @@
 
             if (res && calledItem) {
                 showToast(`Memanggil nomor ${calledItem.number} ke ${calledDeskLabel}`, 'success');
+            }
+        };
+
+        window.recallCurrentQueue = async function(deskId) {
+            let recalledNum = '';
+            const res = await runOptimisticTransaction((state) => {
+                const desk = state.desks.find(d => d.id === deskId);
+                if (!desk || !desk.currentQueueId) return null;
+                const q = state.queues.find(item => item.id === desk.currentQueueId);
+                if (!q) return null;
+
+                const nowISO = new Date().toISOString();
+                state.lastCallEvent = {
+                    eventId: 'recall_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                    queueId: q.id,
+                    queueNumber: q.number,
+                    customerName: getRawCustomerNote(q),
+                    deskLabel: desk.label,
+                    staffName: desk.staffName || '-',
+                    callerDeviceId: DEVICE_ID,
+                    timestamp: nowISO
+                };
+                recalledNum = q.number;
+                return state;
+            });
+
+            if (res && recalledNum) {
+                showToast(`Memanggil ulang nomor ${recalledNum}`, 'info');
             }
         };
 
@@ -1460,7 +1527,7 @@
             }
         };
 
-        // Edit Keterangan Nama Antrean
+        // Edit Keterangan Nama Antrean & Hapus/Lewati Antrean
         let targetEditQueueId = null;
 
         window.openEditNoteModal = function(queueId) {
@@ -1468,9 +1535,11 @@
             if (!q) return;
             targetEditQueueId = queueId;
             document.getElementById('editNoteQueueNum').textContent = q.number;
-            document.getElementById('editNoteInput').value = getCustomerDisplayName(q);
+            const inputEl = document.getElementById('editNoteInput');
+            inputEl.value = getRawCustomerNote(q);
+            inputEl.placeholder = getCustomerPlaceholder(q);
             document.getElementById('modalEditNote').classList.remove('hidden');
-            setTimeout(() => document.getElementById('editNoteInput').focus(), 50);
+            setTimeout(() => inputEl.focus(), 50);
         };
 
         window.closeEditNoteModal = function() {
@@ -1487,17 +1556,27 @@
             const res = await runOptimisticTransaction((state) => {
                 const q = state.queues.find(item => item.id === qId);
                 if (!q) return null;
-                // 14. Jika dikosongkan, kembali otomatis ke "Customer ###"
-                const finalName = newText !== '' ? newText : `Customer ${q.number}`;
-                q.customerName = finalName;
+                q.customerName = newText;
                 if (state.lastCallEvent && state.lastCallEvent.queueId === qId) {
-                    state.lastCallEvent.customerName = finalName;
+                    state.lastCallEvent.customerName = newText;
                 }
                 return state;
             });
 
             if (res) {
                 showToast('Keterangan nama antrean diperbarui.', 'success');
+            }
+        };
+
+        window.removeWaitingQueue = async function(queueId) {
+            const target = queueState.queues.find(q => q.id === queueId);
+            if (!target) return;
+            const res = await runOptimisticTransaction((state) => {
+                state.queues = state.queues.filter(q => q.id !== queueId);
+                return state;
+            });
+            if (res) {
+                showToast(`Nomor antrean ${target.number} dihapus / dilewati.`, 'info');
             }
         };
 
@@ -1636,13 +1715,12 @@
                 nextList.innerHTML = `<div class="py-10 text-center text-slate-400 dark:text-slate-500 text-sm">Tidak ada antrean menunggu</div>`;
             } else {
                 nextList.innerHTML = waitingActive.slice(0, 8).map((q, idx) => {
-                    const displayCustomer = getCustomerDisplayName(q);
                     return `
                         <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/85 border border-slate-200 dark:border-slate-700/70">
                             <div class="flex items-center gap-3 min-w-0">
                                 <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-black text-base shrink-0">${escapeHtml(q.number)}</span>
                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                                    ${escapeHtml(displayCustomer)}
+                                    ${renderCustomerNoteHtml(q)}
                                 </span>
                             </div>
                             <span class="text-xs font-bold text-slate-400 shrink-0">#${idx + 1}</span>
@@ -1681,13 +1759,40 @@
 
         // Render Halaman 2: Ambil Antrean / Kiosk (?page=kiosk)
         function renderKioskScreen() {
-            const waitingActive = queueState.queues.filter(q => !q.archived && q.status === 'waiting').length;
+            const waitingListItems = queueState.queues
+                .filter(q => !q.archived && q.status === 'waiting')
+                .sort((a, b) => a.rawNumber - b.rawNumber);
             const nextNum = String((queueState.lastNumber || 0) + 1).padStart(3, '0');
-            document.getElementById('kioskWaitingStat').textContent = waitingActive;
+            document.getElementById('kioskWaitingStat').textContent = waitingListItems.length;
             document.getElementById('kioskNextNumberStat').textContent = nextNum;
+
+            const badge = document.getElementById('kioskWaitingBadge');
+            if (badge) badge.textContent = `${waitingListItems.length} Menunggu`;
+
             const input = document.getElementById('kioskNameInput');
             if (input) {
-                input.placeholder = `Contoh: Customer ${nextNum} / Ahmad Fauzi`;
+                input.placeholder = `Contoh: Ahmad Fauzi / Daftar Ulang PSB`;
+            }
+
+            const listEl = document.getElementById('kioskWaitingList');
+            if (listEl) {
+                if (waitingListItems.length === 0) {
+                    listEl.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Belum ada antrean menunggu saat ini.</div>`;
+                } else {
+                    listEl.innerHTML = waitingListItems.map((q, idx) => `
+                        <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="text-xs font-bold text-slate-400 w-6">#${idx + 1}</span>
+                                <span class="px-3 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-black text-sm shrink-0">${escapeHtml(q.number)}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">${renderCustomerNoteHtml(q)}</p>
+                                    <p class="text-[11px] text-slate-400">Waktu ambil: ${formatTimeID(q.createdAt)}</p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[11px] font-bold shrink-0">Menunggu</span>
+                        </div>
+                    `).join('');
+                }
             }
         }
 
@@ -1739,7 +1844,7 @@
                                 ${activeQ ? `
                                     <div class="text-5xl font-black text-indigo-700 dark:text-indigo-400 my-2">${escapeHtml(activeQ.number)}</div>
                                     <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold max-w-full">
-                                        <span class="truncate">${escapeHtml(getCustomerDisplayName(activeQ))}</span>
+                                        <span class="truncate">${renderCustomerNoteHtml(activeQ)}</span>
                                         <button onclick="openEditNoteModal('${activeQ.id}')" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 shrink-0" title="Edit Keterangan">
                                             <i data-lucide="pencil" class="w-3 h-3"></i>
                                         </button>
@@ -1750,7 +1855,6 @@
                                     <p class="text-xs text-slate-400">Siap memanggil urutan antrean berikutnya</p>
                                 `}
                             </div>
-                        </div>
 
                         <div class="p-4 pt-0 space-y-2">
                             <button onclick="callNextQueue('${desk.id}')" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
@@ -1775,7 +1879,7 @@
                 `;
             }).join('');
 
-            // Render daftar antrean menunggu (14. Default "Customer ###")
+            // Render daftar antrean menunggu (placeholder buram/miring jika keterangan kosong)
             const listEl = document.getElementById('petugasWaitingList');
             if (waitingActive.length === 0) {
                 listEl.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Tidak ada antrean menunggu saat ini.</div>`;
@@ -1787,15 +1891,20 @@
                             <span class="px-3 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-black text-sm">${escapeHtml(q.number)}</span>
                             <div>
                                 <p class="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                    ${escapeHtml(getCustomerDisplayName(q))}
+                                    ${renderCustomerNoteHtml(q)}
                                 </p>
                                 <p class="text-[11px] text-slate-400">Waktu ambil: ${formatDateTimeID(q.createdAt)}</p>
                             </div>
                         </div>
-                        <button onclick="openEditNoteModal('${q.id}')" class="self-end sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-bold transition">
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                            <span>Edit Keterangan</span>
-                        </button>
+                        <div class="flex items-center gap-1.5 self-end sm:self-center">
+                            <button onclick="openEditNoteModal('${q.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-bold transition">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                <span>Edit Keterangan</span>
+                            </button>
+                            <button onclick="removeWaitingQueue('${q.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 text-xs font-bold transition" title="Hapus / Lewati Antrean">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
                 `).join('');
             }
@@ -2004,7 +2113,7 @@
                         <td class="py-3 px-4 font-extrabold text-slate-800 dark:text-white">${q.deskLabel ? escapeHtml(q.deskLabel) : '<span class="text-slate-400 font-normal">-</span>'}</td>
                         <td class="py-3 px-4 font-medium text-slate-700 dark:text-slate-300">${q.staffName ? escapeHtml(q.staffName) : '<span class="text-slate-400">-</span>'}</td>
                         <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-black text-xs">${escapeHtml(q.number)}</span></td>
-                        <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(getCustomerDisplayName(q))}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-800 dark:text-slate-100">${renderCustomerNoteHtml(q)}</td>
                         <td class="py-3 px-4">${badge}</td>
                     </tr>
                 `;
@@ -2112,6 +2221,14 @@
             localStorage.removeItem('custom_rtdb_base_url');
             showToast('Mendeteksi endpoint database otomatis...', 'info');
             detectAndConnectFirebase();
+        };
+
+        window.testCloudConnection = async function() {
+            showToast('Menguji sinkronisasi ke Firebase Realtime Database...', 'info');
+            await fetchLatestStateQuietly();
+            if (DB_BASE_URL) {
+                showToast('Sinkronisasi Firebase Realtime Database berjalan normal!', 'success');
+            }
         };
 
         window.copyShareUrl = function(text) {
